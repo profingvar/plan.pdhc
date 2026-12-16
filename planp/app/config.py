@@ -235,6 +235,7 @@ class Config:
     ANALYSE_PDHC_SERVICE_KEY = os.environ.get('ANALYSE_PDHC_SERVICE_KEY', '')
     # #1011: provider1.pdhc's guided report form reads plan (see auth.py).
     PROVIDER1_PDHC_SERVICE_KEY = os.environ.get('PROVIDER1_PDHC_SERVICE_KEY', '')
+    SKOLHALSOVARD_PDHC_SERVICE_KEY = os.environ.get('SKOLHALSOVARD_PDHC_SERVICE_KEY', '')
     # #1060: record.pdhc's lab-report export resolves concept codes (auth.py).
     RECORD_PDHC_SERVICE_KEY = os.environ.get('RECORD_PDHC_SERVICE_KEY', '')
 

@@ -93,6 +93,13 @@ KNOWN_SERVICES = {
     # error anywhere. `read_only`, named for the running instance
     # (provider1), not the repo (provider.pdhc), per the rule above.
     'provider1.pdhc': ('PROVIDER1_PDHC_SERVICE_KEY', 'read_only'),
+    # Second provider-portal instance (Skolhälsoservice / skolhalsovard.pdhc),
+    # same case as provider1: its plan_client reads /plandefinitions to build
+    # the guided report form. Without this entry it got 401 from plan (gated
+    # since #1011), so the provider could not fill the obligatory concepts and
+    # every report was refused upstream with SCOPE_VIOLATION — nothing reached
+    # cdr1. read_only, named for the running INSTANCE, not the repo.
+    'skolhalsovard.pdhc': ('SKOLHALSOVARD_PDHC_SERVICE_KEY', 'read_only'),
     # #1060 (record.pdhc stage 7, EEHRxF laboratory report): the export reads
     # ONE thing here -- `ConceptMap/$translate` from a platform concept GUID to
     # its canonical binding (LOINC / NPU / ...) -- because a result in cdr1
