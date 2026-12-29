@@ -130,12 +130,15 @@ def builder():
     return render_template(
         'plandefinitions/builder.html',
         plandef=plandef,
-        concepts_json=json.dumps([c.to_dict() for c in concepts]),
-        units_json=json.dumps([u.to_dict() for u in units]),
-        valuesets_json=json.dumps([v.to_dict() for v in valuesets]),
-        plandef_types_json=json.dumps([t.to_dict() for t in plandef_types]),
-        existing_goals_json=json.dumps(existing_goals),
-        existing_actions_json=json.dumps(existing_actions),
+        # DEBT-24: pass plain objects; the template serialises them with
+        # |tojson, which escapes <, >, & and ' so a name holding
+        # "</script>" cannot close the script block.
+        concepts_data=[c.to_dict() for c in concepts],
+        units_data=[u.to_dict() for u in units],
+        valuesets_data=[v.to_dict() for v in valuesets],
+        plandef_types_data=[t.to_dict() for t in plandef_types],
+        existing_goals=existing_goals,
+        existing_actions=existing_actions,
         form_definitions=form_definitions,
         produced_forms=produced_forms,
     )

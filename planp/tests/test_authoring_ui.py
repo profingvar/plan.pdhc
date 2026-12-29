@@ -14,9 +14,9 @@ from app import create_app
 _CTX = {
     "canonical_libs": [], "concept_types": [], "response_types": [], "units": [],
     "valuesets": [], "concept": None,
-    "concepts_json": "[]", "units_json": "[]", "valuesets_json": "[]",
-    "plandef_types_json": "[]", "existing_goals_json": "[]",
-    "existing_actions_json": "[]", "produced_forms": [], "plandef": None,
+    "concepts_data": [], "units_data": [], "valuesets_data": [],
+    "plandef_types_data": [], "existing_goals": [],
+    "existing_actions": [], "produced_forms": [], "plandef": None,
 }
 
 

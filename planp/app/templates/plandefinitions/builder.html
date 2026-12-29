@@ -197,15 +197,16 @@
 {% block scripts %}
 <script>
 // Data from server
-const CONCEPTS = {{ concepts_json | safe }};
-const UNITS = {{ units_json | safe }};
-const VALUESETS = {{ valuesets_json | safe }};
-const PLANDEF_TYPES = {{ plandef_types_json | safe }};
-const EXISTING_GOALS = {{ existing_goals_json | safe }};
-const EXISTING_ACTIONS = {{ existing_actions_json | safe }};
+// DEBT-24: |tojson escapes <, >, & and ' so stored names cannot break out.
+const CONCEPTS = {{ concepts_data | tojson }};
+const UNITS = {{ units_data | tojson }};
+const VALUESETS = {{ valuesets_data | tojson }};
+const PLANDEF_TYPES = {{ plandef_types_data | tojson }};
+const EXISTING_GOALS = {{ existing_goals | tojson }};
+const EXISTING_ACTIONS = {{ existing_actions | tojson }};
 const PRODUCED_FORMS = [
   {% for q in produced_forms %}
-  { form_guid: "{{ q.form_guid }}", title: "{{ q.title }}", status: "{{ q.status }}", version: {{ q.version }} },
+  { form_guid: {{ q.form_guid | tojson }}, title: {{ q.title | tojson }}, status: {{ q.status | tojson }}, version: {{ q.version | tojson }} },
   {% endfor %}
 ];
 
@@ -900,13 +901,13 @@ function collectActions() {
 function buildFhirPreview() {
   const title = document.getElementById('title').value || '(untitled)';
   const name = document.getElementById('name').value || title.toLowerCase().replace(/\W+/g, '_');
-  const fhirId = '{{ plandef.fhir_id if plandef else "(generated on save)" }}';
-  const guid = '{{ plandef.guid if plandef else "(generated on save)" }}';
+  const fhirId = {{ (plandef.fhir_id if plandef else "(generated on save)") | tojson }};
+  const guid = {{ (plandef.guid if plandef else "(generated on save)") | tojson }};
 
   const resource = {
     resourceType: 'PlanDefinition',
     id: fhirId,
-    meta: { versionId: '{{ plandef.version if plandef else "1" }}' },
+    meta: { versionId: {{ (plandef.version if plandef else "1") | string | tojson }} },
     identifier: [{ system: 'https://pdhc.se/plan-definitions', value: name }],
     url: `https://pdhc.se/PlanDefinition/${fhirId}`,
     _pdhc_guid: guid,
