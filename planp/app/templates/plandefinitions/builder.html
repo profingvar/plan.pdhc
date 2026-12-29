@@ -215,30 +215,42 @@ const PRODUCED_FORMS = [
 // (providers receiving the dispatched plan) can resolve them.
 const PLAN_BASE = 'https://plan.pdhc.se';
 
+// DEBT-77: every stored value interpolated into an HTML string goes through
+// escHtml, so a stored name holding markup or a quote-breaking attribute
+// payload renders as literal text (in element content and quoted attributes).
+function escHtml(str) {
+  return String(str == null ? '' : str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 let goalCounter = 0;
 let actionCounter = 0;
 
 // --- Concept dropdown helper ---
 function conceptSelect(name, selectedGuid, extraClass) {
-  let html = `<select name="${name}" class="form-control ${extraClass || ''}" onchange="updatePreview()">`;
+  let html = `<select name="${escHtml(name)}" class="form-control ${escHtml(extraClass)}" onchange="updatePreview()">`;
   html += '<option value="">Select concept...</option>';
   for (const c of CONCEPTS) {
     const sel = c.guid === selectedGuid ? ' selected' : '';
-    html += `<option value="${c.guid}"${sel}>${c.concept_name}</option>`;
+    html += `<option value="${escHtml(c.guid)}"${sel}>${escHtml(c.concept_name)}</option>`;
   }
   html += '</select>';
   if (selectedGuid) {
-    html += `<span class="guid-tag">${selectedGuid}</span>`;
+    html += `<span class="guid-tag">${escHtml(selectedGuid)}</span>`;
   }
   return html;
 }
 
 function unitSelect(name, selectedGuid) {
-  let html = `<select name="${name}" class="form-control" onchange="updatePreview()">`;
+  let html = `<select name="${escHtml(name)}" class="form-control" onchange="updatePreview()">`;
   html += '<option value="">No unit</option>';
   for (const u of UNITS) {
     const sel = u.guid === selectedGuid ? ' selected' : '';
-    html += `<option value="${u.guid}"${sel}>${u.unit_name}</option>`;
+    html += `<option value="${escHtml(u.guid)}"${sel}>${escHtml(u.unit_name)}</option>`;
   }
   html += '</select>';
   return html;
@@ -287,7 +299,7 @@ function addGoal(data) {
       </div>
       <div class="form-group goal-qty-group" ${targetType === 'categorical' ? 'style="display:none"' : ''}>
         <label>Target Value / Low</label>
-        <input type="number" step="any" class="form-control goal-target-qty" value="${data.target_quantity || data.target_range_low || ''}" oninput="updatePreview()">
+        <input type="number" step="any" class="form-control goal-target-qty" value="${escHtml(data.target_quantity || data.target_range_low || '')}" oninput="updatePreview()">
       </div>
       <div class="form-group goal-cat-group" ${targetType !== 'categorical' ? 'style="display:none"' : ''}>
         <label>Target Value (from valueset)</label>
@@ -297,7 +309,7 @@ function addGoal(data) {
       </div>
       <div class="form-group goal-high-group" ${targetType === 'categorical' ? 'style="display:none"' : ''}>
         <label>Target High / Operator</label>
-        <input type="text" class="form-control goal-target-high" value="${data.target_range_high || data.target_operator || ''}" oninput="updatePreview()">
+        <input type="text" class="form-control goal-target-high" value="${escHtml(data.target_range_high || data.target_operator || '')}" oninput="updatePreview()">
       </div>
     </div>
     <div class="form-row">
@@ -307,7 +319,7 @@ function addGoal(data) {
       </div>
       <div class="form-group">
         <label>Categorical Text</label>
-        <input type="text" class="form-control goal-cat-text" value="${data.target_categorical_text || ''}" oninput="updatePreview()">
+        <input type="text" class="form-control goal-cat-text" value="${escHtml(data.target_categorical_text || '')}" oninput="updatePreview()">
       </div>
     </div>
   `;
@@ -398,11 +410,11 @@ function addAction(data) {
 
   div.innerHTML = `
     <button type="button" class="remove-btn" onclick="this.parentElement.remove(); updatePreview();">&times;</button>
-    ${data.guid ? `<span class="guid-tag">Activity: ${data.guid}</span>` : ''}
+    ${data.guid ? `<span class="guid-tag">Activity: ${escHtml(data.guid)}</span>` : ''}
     <div class="form-row">
       <div class="form-group">
         <label>Title *</label>
-        <input type="text" class="form-control action-title" value="${data.title || ''}" oninput="updatePreview()" required>
+        <input type="text" class="form-control action-title" value="${escHtml(data.title || '')}" oninput="updatePreview()" required>
       </div>
       <div class="form-group">
         <label>Performer</label>
@@ -417,7 +429,7 @@ function addAction(data) {
     </div>
     <div class="form-group">
       <label>Description</label>
-      <textarea class="form-control action-desc" rows="2" oninput="updatePreview()">${data.description || ''}</textarea>
+      <textarea class="form-control action-desc" rows="2" oninput="updatePreview()">${escHtml(data.description || '')}</textarea>
     </div>
     <div class="form-row-3">
       <div class="form-group">
@@ -432,7 +444,7 @@ function addAction(data) {
       <div class="form-group ct-hide" style="display:${timingType === 'continuous' ? 'none' : ''};">
         <label>Duration of activity</label>
         <div style="display:flex; gap:0.5rem;">
-          <input type="number" min="1" class="form-control action-duration-value" value="${data.duration_value || ''}" oninput="updatePreview()" style="flex:1;">
+          <input type="number" min="1" class="form-control action-duration-value" value="${escHtml(data.duration_value || '')}" oninput="updatePreview()" style="flex:1;">
           <select class="form-control action-duration-unit" onchange="updatePreview()" style="flex:1;">
             <option value="">—</option>
             <option value="min" ${data.duration_unit === 'min' ? 'selected' : ''}>min</option>
@@ -443,7 +455,7 @@ function addAction(data) {
       </div>
       <div class="form-group ct-hide" style="display:${timingType === 'continuous' ? 'none' : ''};">
         <label>Repeats per cycle</label>
-        <input type="number" class="form-control action-timing-freq" value="${data.timing_frequency || ''}" min="1" oninput="updatePreview()">
+        <input type="number" class="form-control action-timing-freq" value="${escHtml(data.timing_frequency || '')}" min="1" oninput="updatePreview()">
       </div>
     </div>
     ${continuousRowHtml(data, timingType)}
@@ -451,7 +463,7 @@ function addAction(data) {
       <div class="form-group">
         <label>Repeat cycle</label>
         <div style="display:flex; gap:0.5rem;">
-          <input type="number" step="any" class="form-control action-timing-period" value="${data.timing_period || ''}" min="1" oninput="updatePreview()" style="flex:1;">
+          <input type="number" step="any" class="form-control action-timing-period" value="${escHtml(data.timing_period || '')}" min="1" oninput="updatePreview()" style="flex:1;">
           <select class="form-control action-timing-unit" onchange="updatePreview()" style="flex:1;">
             <option value="">—</option>
             <option value="h" ${data.timing_period_unit === 'h' ? 'selected' : ''}>hours</option>
@@ -467,7 +479,7 @@ function addAction(data) {
     <div class="sub-section">
       <div style="display:flex; justify-content:space-between; align-items:center;">
         <h4>Transactions (Data Points)</h4>
-        <button type="button" class="btn btn-secondary btn-sm" onclick="addTransaction(this.closest('.item-row'), ${idx})"><i data-lucide="plus"></i> Add</button>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="addTransaction(this.closest('.item-row'), ${Number(idx)})"><i data-lucide="plus"></i> Add</button>
       </div>
       <div class="txn-container"></div>
     </div>
@@ -499,7 +511,7 @@ function addFormAction(data) {
   let fdOptions = '<option value="">Select form...</option>';
   for (const q of PRODUCED_FORMS) {
     const sel = q.form_guid === selectedFormGuid ? ' selected' : '';
-    fdOptions += `<option value="${q.form_guid}"${sel}>${q.title} (${q.status}, v${q.version})</option>`;
+    fdOptions += `<option value="${escHtml(q.form_guid)}"${sel}>${escHtml(q.title)} (${escHtml(q.status)}, v${escHtml(q.version)})</option>`;
   }
 
   div.innerHTML = `
@@ -508,7 +520,7 @@ function addFormAction(data) {
       <span class="badge badge-info" style="font-size:0.7rem;">Form</span>
       <span style="font-size:0.75rem; color:var(--text-muted);">collect-information action</span>
     </div>
-    ${data.guid ? `<span class="guid-tag">Activity: ${data.guid}</span>` : ''}
+    ${data.guid ? `<span class="guid-tag">Activity: ${escHtml(data.guid)}</span>` : ''}
     <div class="form-row">
       <div class="form-group">
         <label>Form *</label>
@@ -518,12 +530,12 @@ function addFormAction(data) {
       </div>
       <div class="form-group">
         <label>Title (auto-filled from form)</label>
-        <input type="text" class="form-control action-title" value="${data.title || ''}" oninput="updatePreview()">
+        <input type="text" class="form-control action-title" value="${escHtml(data.title || '')}" oninput="updatePreview()">
       </div>
     </div>
     <div class="form-group">
       <label>Description</label>
-      <textarea class="form-control action-desc" rows="2" oninput="updatePreview()">${data.description || ''}</textarea>
+      <textarea class="form-control action-desc" rows="2" oninput="updatePreview()">${escHtml(data.description || '')}</textarea>
     </div>
     <div class="form-row-3">
       <div class="form-group">
@@ -536,12 +548,12 @@ function addFormAction(data) {
       </div>
       <div class="form-group">
         <label>Repeats per cycle</label>
-        <input type="number" class="form-control action-timing-freq" value="${data.timing_frequency || ''}" min="1" oninput="updatePreview()">
+        <input type="number" class="form-control action-timing-freq" value="${escHtml(data.timing_frequency || '')}" min="1" oninput="updatePreview()">
       </div>
       <div class="form-group">
         <label>Repeat cycle</label>
         <div style="display:flex; gap:0.5rem;">
-          <input type="number" step="any" class="form-control action-timing-period" value="${data.timing_period || ''}" min="1" oninput="updatePreview()" style="flex:1;">
+          <input type="number" step="any" class="form-control action-timing-period" value="${escHtml(data.timing_period || '')}" min="1" oninput="updatePreview()" style="flex:1;">
           <select class="form-control action-timing-unit" onchange="updatePreview()" style="flex:1;">
             <option value="">—</option>
             <option value="d" ${data.timing_period_unit === 'd' ? 'selected' : ''}>days</option>
@@ -566,8 +578,9 @@ const DIAG_REVIEW_CANONICAL = 'https://icd11.pdhc.se/fhir/ActivityDefinition/dia
 const DIAG_SCOPE_EXT_URL = 'https://plan.pdhc.se/fhir/StructureDefinition/diagnosis-code-scope';
 const DIAG_STEM_PREFIX_RE = /^[0-9A-HJ-NP-Z][A-HJ-NP-Z0-9]{0,3}(\.[A-Z0-9]{1,2})?$/;
 
+// Kept for the #984 step; same escaping as escHtml.
 function escAttr(v) {
-  return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+  return escHtml(v);
 }
 
 function parseCodeScope(text) {
@@ -633,12 +646,12 @@ function addDiagnosisReviewAction(data) {
       </div>
       <div class="form-group">
         <label>Gånger per cykel</label>
-        <input type="number" class="form-control action-timing-freq" value="${data.timing_frequency || ''}" min="1" oninput="updatePreview()">
+        <input type="number" class="form-control action-timing-freq" value="${escHtml(data.timing_frequency || '')}" min="1" oninput="updatePreview()">
       </div>
       <div class="form-group">
         <label>Cykel</label>
         <div style="display:flex; gap:0.5rem;">
-          <input type="number" step="any" class="form-control action-timing-period" value="${data.timing_period || ''}" min="1" oninput="updatePreview()" style="flex:1;">
+          <input type="number" step="any" class="form-control action-timing-period" value="${escHtml(data.timing_period || '')}" min="1" oninput="updatePreview()" style="flex:1;">
           <select class="form-control action-timing-unit" onchange="updatePreview()" style="flex:1;">
             <option value="">—</option>
             <option value="d" ${u === 'd' ? 'selected' : ''}>dagar</option>
@@ -711,15 +724,15 @@ function addTransaction(actionRow, actionIdx, data) {
     <div class="form-row-3">
       <div class="form-group">
         <label>Expected Value</label>
-        <input type="text" class="form-control txn-expected" value="${data.expected_value || ''}" oninput="updatePreview()">
+        <input type="text" class="form-control txn-expected" value="${escHtml(data.expected_value || '')}" oninput="updatePreview()">
       </div>
       <div class="form-group">
         <label>Range Min</label>
-        <input type="number" step="any" class="form-control txn-range-min" value="${data.range_min != null ? data.range_min : ''}" oninput="updatePreview()">
+        <input type="number" step="any" class="form-control txn-range-min" value="${escHtml(data.range_min != null ? data.range_min : '')}" oninput="updatePreview()">
       </div>
       <div class="form-group">
         <label>Range Max</label>
-        <input type="number" step="any" class="form-control txn-range-max" value="${data.range_max != null ? data.range_max : ''}" oninput="updatePreview()">
+        <input type="number" step="any" class="form-control txn-range-max" value="${escHtml(data.range_max != null ? data.range_max : '')}" oninput="updatePreview()">
       </div>
     </div>
     <div class="form-group">
@@ -755,11 +768,11 @@ function boundsRowHtml(data, timingType) {
             <option value="duration" ${mode === 'duration' ? 'selected' : ''}>After a period</option>
           </select>
           <div class="bounds-count-group" style="display:${showCount ? 'flex' : 'none'}; gap:0.5rem; align-items:center; flex:1; min-width:14rem;">
-            <input type="number" min="1" class="form-control action-bounds-count" value="${data.timing_bounds_count || ''}" placeholder="e.g. 6" oninput="updatePreview()" style="flex:0 0 6rem;">
+            <input type="number" min="1" class="form-control action-bounds-count" value="${escHtml(data.timing_bounds_count || '')}" placeholder="e.g. 6" oninput="updatePreview()" style="flex:0 0 6rem;">
             <span style="color:var(--text-muted);">occurrences total</span>
           </div>
           <div class="bounds-duration-group" style="display:${showDuration ? 'flex' : 'none'}; gap:0.5rem; align-items:center; flex:1; min-width:14rem;">
-            <input type="number" step="any" min="1" class="form-control action-bounds-duration-value" value="${data.timing_bounds_duration_value || ''}" placeholder="e.g. 6" oninput="updatePreview()" style="flex:0 0 6rem;">
+            <input type="number" step="any" min="1" class="form-control action-bounds-duration-value" value="${escHtml(data.timing_bounds_duration_value || '')}" placeholder="e.g. 6" oninput="updatePreview()" style="flex:0 0 6rem;">
             <select class="form-control action-bounds-duration-unit" onchange="updatePreview()" style="flex:0 0 7rem;">
               <option value="d" ${unit === 'd' ? 'selected' : ''}>days</option>
               <option value="wk" ${unit === 'wk' ? 'selected' : ''}>weeks</option>
@@ -784,7 +797,7 @@ function continuousRowHtml(data, timingType) {
       <div class="form-group">
         <label>Active period *</label>
         <div style="display:flex; gap:0.5rem;">
-          <input type="number" step="any" min="1" class="form-control action-ct-period-value" value="${timingType === 'continuous' ? (data.timing_bounds_duration_value || '') : ''}" placeholder="e.g. 40" oninput="updatePreview()" style="flex:1;">
+          <input type="number" step="any" min="1" class="form-control action-ct-period-value" value="${escHtml(timingType === 'continuous' ? (data.timing_bounds_duration_value || '') : '')}" placeholder="e.g. 40" oninput="updatePreview()" style="flex:1;">
           <select class="form-control action-ct-period-unit" onchange="updatePreview()" style="flex:1;">
             <option value="d" ${pu === 'd' ? 'selected' : ''}>days</option>
             <option value="wk" ${pu === 'wk' ? 'selected' : ''}>weeks</option>
@@ -795,7 +808,7 @@ function continuousRowHtml(data, timingType) {
       <div class="form-group">
         <label>Expected interval between values *</label>
         <div style="display:flex; gap:0.5rem;">
-          <input type="number" step="any" min="1" class="form-control action-ct-interval-value" value="${data.sample_interval_value || ''}" placeholder="e.g. 15" oninput="updatePreview()" style="flex:1;">
+          <input type="number" step="any" min="1" class="form-control action-ct-interval-value" value="${escHtml(data.sample_interval_value || '')}" placeholder="e.g. 15" oninput="updatePreview()" style="flex:1;">
           <select class="form-control action-ct-interval-unit" onchange="updatePreview()" style="flex:1;">
             <option value="s" ${iu === 's' ? 'selected' : ''}>seconds</option>
             <option value="min" ${iu === 'min' ? 'selected' : ''}>min</option>
