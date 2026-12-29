@@ -24,7 +24,7 @@
     {% endif %}
     {% if form.status == 'active' %}
     <form method="post" action="{{ url_for('forms_web.retire_form', form_guid=form.form_guid) }}"
-          onsubmit="return confirm('Retire this form version? It will no longer appear in active listings.')" style="display: inline;">
+          data-confirm="Retire version {{ form.version }} of form '{{ form.title }}'? It will no longer appear in active listings." onsubmit="return confirm(this.dataset.confirm)" style="display: inline;">
       <input type="hidden" name="version" value="{{ form.version }}">
       <button type="submit" class="btn btn-danger btn-sm"><i data-lucide="archive"></i> Retire</button>
     </form>
@@ -32,7 +32,7 @@
     {% if form.status == 'draft' %}
     <a href="{{ url_for('forms_web.edit_form', form_guid=form.form_guid, version=form.version) }}" class="btn btn-primary btn-sm"><i data-lucide="pencil"></i> Edit</a>
     <form method="post" action="{{ url_for('forms_web.delete_form', form_guid=form.form_guid) }}" style="display:inline;"
-          onsubmit="return confirm('Delete form v{{ form.version }}?');">
+          data-confirm="Permanently delete draft version {{ form.version }} of form '{{ form.title }}'? This cannot be undone." onsubmit="return confirm(this.dataset.confirm)">
       <input type="hidden" name="version" value="{{ form.version }}">
       <button type="submit" class="btn btn-danger btn-sm"><i data-lucide="trash-2"></i> Delete</button>
     </form>

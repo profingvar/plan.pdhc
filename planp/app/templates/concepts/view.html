@@ -7,7 +7,7 @@
   <div style="display:flex;gap:0.5rem;">
     <a href="{{ url_for('concepts_web.edit_concept', guid=concept.guid) }}" class="btn btn-primary btn-sm"><i data-lucide="pencil"></i> Edit</a>
     <form method="post" action="{{ url_for('concepts_web.delete_concept', guid=concept.guid) }}" style="display:inline;"
-          onsubmit="return confirm('Delete concept &quot;{{ concept.concept_name }}&quot;?');">
+          data-confirm="Permanently delete concept '{{ concept.concept_name }}'? This cannot be undone. Data in other services that refers to it will no longer resolve. It is kept if a PlanDefinition or form definition uses it." onsubmit="return confirm(this.dataset.confirm)">
       <button type="submit" class="btn btn-danger btn-sm"><i data-lucide="trash-2"></i> Delete</button>
     </form>
     <form method="post" action="{{ url_for('concepts_web.mark_for_deletion') }}" style="display:inline;">

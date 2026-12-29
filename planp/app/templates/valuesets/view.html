@@ -6,7 +6,7 @@
   <h1>{{ vs.valueset_name }}</h1>
   <div class="button-group-sm">
     <a href="{{ url_for('valuesets_web.edit_valueset', guid=vs.guid) }}" class="btn btn-secondary btn-sm"><i data-lucide="pencil"></i> Edit</a>
-    <form method="post" action="{{ url_for('valuesets_web.delete_valueset', guid=vs.guid) }}" onsubmit="return confirm('Delete this valueset and all memberships?')">
+    <form method="post" action="{{ url_for('valuesets_web.delete_valueset', guid=vs.guid) }}" data-confirm="Permanently delete value set '{{ vs.valueset_name }}' and all its memberships? The values themselves are kept. Concepts that use this value set are affected." onsubmit="return confirm(this.dataset.confirm)">
       <button type="submit" class="btn btn-danger btn-sm"><i data-lucide="trash-2"></i> Delete</button>
     </form>
     <a href="{{ url_for('valuesets_web.list_valuesets') }}" class="btn btn-secondary btn-sm"><i data-lucide="arrow-left"></i> Back</a>
@@ -70,7 +70,7 @@
             <td>{{ item.value.value_display_text or '—' }}</td>
             <td>
               <form method="post" action="{{ url_for('valuesets_web.remove_value_from_set', guid=vs.guid, value_guid=item.value.guid) }}">
-                <button type="submit" class="btn btn-danger btn-sm" onclick="return confirm('Remove?')"><i data-lucide="x"></i></button>
+                <button type="submit" class="btn btn-danger btn-sm" data-confirm="Remove value '{{ item.value.value_name }}' from value set '{{ vs.valueset_name }}'? The value itself is kept." onclick="return confirm(this.dataset.confirm)"><i data-lucide="x"></i></button>
               </form>
             </td>
           </tr>

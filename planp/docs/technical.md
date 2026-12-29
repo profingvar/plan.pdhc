@@ -286,6 +286,9 @@ Two paths, both in `app/api/auth.py`.
   (M0 #421) and falls back to legacy **`effective_phases`** for pre-reform
   tokens. The `planning` gate value is identical in both.
 - **SU bypass:** `is_su_admin` short-circuits all role checks.
+- **Web write pages:** `sso_write_required` demands the same `read_write` role
+  as the API; `POST /api/v1/PlanDefinition/<guid>/dispatch` needs a session or a
+  service key (`read_only`).
 - **Local dev:** `AUTH_DISABLED=true` bypasses auth entirely and auto-logs-in the
   local `admin` user. **Never ship this to prod.**
 
@@ -336,7 +339,7 @@ Key env vars (see `.env.example`):
 | Var | Purpose |
 |-----|---------|
 | `DATABASE_URL` | Postgres DSN (default DB `pdhc_gateway` on `:9031`) |
-| `AUTH_DISABLED` | `true` = bypass auth (local dev only); prod sets `false` |
+| `AUTH_DISABLED` | `true` = bypass auth (local dev only). Unset means `false` (auth enforced) |
 | `SSO_BASE_URL` / `SSO_CLIENT_ID` / `SSO_CLIENT_SECRET` / `SSO_CALLBACK_URL` | SSO integration |
 | `SIM_PDHC_SERVICE_KEY` | trusted-sibling service key (`PLAN_LOADER_SERVICE_KEY` retired 2026-10-05) |
 | `AUTHORING_ASSISTANT_ENABLED` | master flag for `/api/v1/authoring/*` (default false) |

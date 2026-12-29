@@ -1,7 +1,7 @@
 """Form definitions web UI — list, create, view, edit, produce FormDefinitions."""
 from flask import Blueprint, render_template, request, redirect, url_for, flash
 from app import db
-from app.api.auth import sso_login_required
+from app.api.auth import sso_login_required, sso_write_required
 from app.models.forms_models import FormDefinition, FormDefinitionItem
 from app.models.concept_models import Concept
 from app.services.form_definitions_service import (
@@ -34,7 +34,7 @@ def list_definitions():
 
 
 @forms_defs_web_bp.route('/forms/definitions/create', methods=['GET', 'POST'])
-@sso_login_required
+@sso_write_required
 def create_definition():
     if request.method == 'POST':
         data = {
@@ -66,7 +66,7 @@ def view_definition(guid):
 
 
 @forms_defs_web_bp.route('/forms/definitions/<guid>/edit', methods=['GET', 'POST'])
-@sso_login_required
+@sso_write_required
 def edit_definition(guid):
     try:
         definition = get_form_definition(guid)
@@ -137,7 +137,7 @@ def edit_definition(guid):
             return redirect(url_for('forms_defs_web.edit_definition', guid=guid))
 
     # GET — load concepts for picker
-    concepts = Concept.query.order_by(Concept.concept_name).all()
+    concepts = Concept.query.filter(Concept.archived.is_(False)).order_by(Concept.concept_name).all()
     # Refresh definition after any POST
     definition = get_form_definition(guid)
 
@@ -146,7 +146,7 @@ def edit_definition(guid):
 
 
 @forms_defs_web_bp.route('/forms/definitions/<guid>/delete', methods=['POST'])
-@sso_login_required
+@sso_write_required
 def delete_definition_route(guid):
     try:
         delete_form_definition(guid)
@@ -158,7 +158,7 @@ def delete_definition_route(guid):
 
 
 @forms_defs_web_bp.route('/forms/definitions/<guid>/produce', methods=['POST'])
-@sso_login_required
+@sso_write_required
 def produce_definition(guid):
     try:
         result = produce(guid)
@@ -170,7 +170,7 @@ def produce_definition(guid):
 
 
 @forms_defs_web_bp.route('/forms/definitions/<guid>/archive', methods=['POST'])
-@sso_login_required
+@sso_write_required
 def archive_definition(guid):
     fd = FormDefinition.query.filter_by(guid=guid).first_or_404()
     fd.archived = not fd.archived

@@ -7,7 +7,7 @@
   <div class="button-group-sm">
     <a href="{{ url_for('plandefinitions_web.builder', plandef_id=plandef.fhir_id) }}" class="btn btn-secondary btn-sm"><i data-lucide="pencil"></i> Edit</a>
     <a href="{{ url_for('plandefinitions_web.export_plandef', fhir_id=plandef.fhir_id) }}" class="btn btn-secondary btn-sm"><i data-lucide="download"></i> Export FHIR JSON</a>
-    <form method="post" action="{{ url_for('plandefinitions_web.delete_plandef', fhir_id=plandef.fhir_id) }}" onsubmit="return confirm('Delete this PlanDefinition?')">
+    <form method="post" action="{{ url_for('plandefinitions_web.delete_plandef', fhir_id=plandef.fhir_id) }}" data-confirm="Permanently delete PlanDefinition '{{ plandef.title }}' with its goals, activities and transactions? This cannot be undone." onsubmit="return confirm(this.dataset.confirm)">
       <button type="submit" class="btn btn-danger btn-sm"><i data-lucide="trash-2"></i> Delete</button>
     </form>
     <a href="{{ url_for('plandefinitions_web.list_plandefs') }}" class="btn btn-secondary btn-sm"><i data-lucide="arrow-left"></i> Back</a>

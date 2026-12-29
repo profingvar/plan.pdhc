@@ -142,7 +142,7 @@ def test_subsets_migration_is_the_single_head():
         m = re.search(r"^down_revision = ['\"]([^'\"]+)", t, re.M)
         if m:
             downs.add(m.group(1))
-    assert revs - downs == {'a1c2e3f4b5d6'}  # 2026-11-20 continuous timing
+    assert revs - downs == {'a7b8c9d0e1f2'}  # 2026-12-29 concept archived flag
 
 
 # ------------------------------------------------------------------ marked for deletion

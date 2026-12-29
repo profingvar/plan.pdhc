@@ -2,7 +2,7 @@ import json
 import re
 from datetime import date, timedelta
 from flask import Blueprint, render_template, request, redirect, url_for, flash, jsonify
-from app.api.auth import sso_login_required
+from app.api.auth import sso_write_required
 from app import db
 from app.models.fhir_models import PlanDefinition
 from app.models.activity_models import (
@@ -87,7 +87,7 @@ def _build_existing_data(plandef):
 
 
 @plandef_web_bp.route('/builder')
-@sso_login_required
+@sso_write_required
 def builder():
     plandef_id = request.args.get('plandef_id')
     plandef = None
@@ -98,7 +98,11 @@ def builder():
         if plandef:
             existing_goals, existing_actions = _build_existing_data(plandef)
 
-    concepts = Concept.query.order_by(Concept.concept_name).all()
+    # Archived concepts are not offered, but stay selectable where this
+    # plan already uses them, or saving would drop them.
+    used = json.dumps([existing_goals, existing_actions])
+    concepts = [c for c in Concept.query.order_by(Concept.concept_name)
+                if not c.archived or c.guid in used]
     units = Unit.query.order_by(Unit.unit_name).all()
     valuesets = ValueSet.query.order_by(ValueSet.valueset_name).all()
     plandef_types = PlanDefType.query.order_by(PlanDefType.plandef_type_name).all()
@@ -138,7 +142,7 @@ def builder():
 
 
 @plandef_web_bp.route('/create', methods=['POST'])
-@sso_login_required
+@sso_write_required
 def create_plandef():
     title = request.form.get('title', '').strip()
     if not title:
@@ -322,7 +326,7 @@ def view_plandef(fhir_id):
 
 
 @plandef_web_bp.route('/<fhir_id>/edit', methods=['POST'])
-@sso_login_required
+@sso_write_required
 def edit_plandef(fhir_id):
     plandef = PlanDefinition.query.filter_by(fhir_id=fhir_id).first_or_404()
     version_snapshot = plandef_version.Snapshot(plandef)
@@ -478,7 +482,7 @@ def edit_plandef(fhir_id):
 
 
 @plandef_web_bp.route('/<fhir_id>/delete', methods=['POST'])
-@sso_login_required
+@sso_write_required
 def delete_plandef(fhir_id):
     plandef = PlanDefinition.query.filter_by(fhir_id=fhir_id).first_or_404()
 
@@ -502,7 +506,7 @@ def delete_plandef(fhir_id):
 
 
 @plandef_web_bp.route('/<fhir_id>/archive', methods=['POST'])
-@sso_login_required
+@sso_write_required
 def archive_plandef(fhir_id):
     plandef = PlanDefinition.query.filter_by(fhir_id=fhir_id).first_or_404()
     plandef.archived = not plandef.archived

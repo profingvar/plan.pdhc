@@ -147,9 +147,10 @@ def test_local_dev_without_a_url_still_gets_a_working_default(env):
     assert _require_database_url() == _DEV
 
 
-def test_AUTH_DISABLED_defaults_to_dev_so_a_bare_checkout_still_runs(env):
+def test_AUTH_DISABLED_unset_is_production(env):
     _require_database_url, _DEV = _db()
-    assert _require_database_url() == _DEV
+    with pytest.raises(RuntimeError):
+        _require_database_url()
 
 
 # ---------------------------------------------------------------------------

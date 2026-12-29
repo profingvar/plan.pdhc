@@ -43,3 +43,7 @@ planp/tests/fhir_corpus/*.json
 
 # Claude Code project data (IDE memory, session settings)
 .claude/
+
+# Ad-hoc env/config backups (may hold secrets)
+*.pre*
+.env.bak*

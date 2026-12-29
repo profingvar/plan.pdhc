@@ -26,7 +26,7 @@ def current_session_id():
         header_val = None
     if header_val:
         return header_val[:128]
-    blob = session.get("access_blob") if session else None
+    blob = session.get("sso_user") if session else None
     if isinstance(blob, dict):
         sid = blob.get("session_id")
         if sid:

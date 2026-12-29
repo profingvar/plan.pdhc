@@ -25,14 +25,13 @@ def _require_secret_key():
     sessions carry anything worth signing. Both CI and the test suite set
     AUTH_DISABLED=false AND supply their own key, so they are unaffected.
 
-    In local dev (AUTH_DISABLED defaults true) an unset key yields a RANDOM
+    In local dev (AUTH_DISABLED=true, set explicitly) an unset key yields a RANDOM
     per-process value rather than a shared constant. Sessions then do not
     survive a restart, which is a fair price: it means no guessable key exists
     anywhere, in any environment, ever.
     """
     key = os.environ.get('FLASK_SECRET_KEY', '')
-    auth_disabled = os.environ.get(
-        'AUTH_DISABLED', 'true').lower() in ('true', '1', 'yes')
+    auth_disabled = _auth_disabled()
 
     if key and key != _PLACEHOLDER_SECRET:
         return key
@@ -71,13 +70,15 @@ _DEV_DATABASE_URL = (
 def _auth_disabled():
     """True in local dev, false in production. The production tell.
 
+    Unset means False (INV-04): bypassing auth has to be asked for.
+
     AUTH_DISABLED is what decides whether sessions carry a real identity, so
     it is the same switch both guards in this module key off. Read as a
     function rather than off `Config`, because `Config`'s attributes are
     evaluated while the class body runs and the guards need it before that.
     """
     return os.environ.get(
-        'AUTH_DISABLED', 'true').lower() in ('true', '1', 'yes')
+        'AUTH_DISABLED', 'false').lower() in ('true', '1', 'yes')
 
 
 def _require_database_url():
@@ -200,8 +201,8 @@ class Config:
     DEBUG = FLASK_ENV == 'development'
 
     # When True, all auth checks are bypassed (local dev/debug mode).
-    # Production (SSO) will set this to False.
-    AUTH_DISABLED = os.environ.get('AUTH_DISABLED', 'true').lower() in ('true', '1', 'yes')
+    # Off unless AUTH_DISABLED=true is set explicitly.
+    AUTH_DISABLED = _auth_disabled()
 
     # SSO integration (used when AUTH_DISABLED=false)
     SSO_BASE_URL = os.environ.get('SSO_BASE_URL', 'http://localhost:9000')

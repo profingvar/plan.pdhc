@@ -1,5 +1,6 @@
 """Forms API — FHIR Questionnaire production, read, and management endpoints."""
 import functools
+import hmac
 from flask import Blueprint, jsonify, request, current_app
 from app.api.auth import requires_role
 from app.services.forms_service import (
@@ -23,7 +24,8 @@ def require_api_key_or_role(fn):
         # Check API key first
         api_key = request.headers.get('X-API-Key', '')
         configured_key = current_app.config.get('API_KEY')
-        if configured_key and api_key == configured_key:
+        if configured_key and hmac.compare_digest(api_key.encode(),
+                                                  configured_key.encode()):
             return fn(*args, **kwargs)
 
         # Fall through to SSO role check

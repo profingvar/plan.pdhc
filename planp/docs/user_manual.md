@@ -106,6 +106,20 @@ A typical authoring flow:
 Concepts have a `status` (`draft` by default), so you can work up a draft before
 it is relied upon.
 
+### Working on many concepts at once
+
+Tick concepts in the concept list, then:
+
+- **Assign to groups** adds them to every subset and category you choose (and,
+  optionally, to a new subset). Existing memberships stay.
+- **Archive** hides them from the list and from new picks. They still resolve
+  through the API, and plans that already use them keep them. Find them under
+  *Show → Archived* to unarchive.
+- **Delete** is permanent. A concept used by a PlanDefinition or form
+  definition is kept, and you are told which.
+
+Changing data needs the planning role (or SU admin).
+
 ### Bulk import
 
 Terminology authors can bulk-load concepts from a spreadsheet. An operator runs

@@ -132,11 +132,11 @@
         </div>
 
         <div class="form-group">
-          <label>Validity Duration</label>
+          <label for="validity_number">Validity Duration</label>
           <div style="display:flex; gap:0.5rem;">
             <input type="number" id="validity_number" class="form-control" min="1" step="1" style="flex:1;"
               value="{{ plandef.validity_duration.split()[0] if plandef and plandef.validity_duration else '' }}">
-            <select id="validity_unit" class="form-control" style="flex:1;">
+            <select id="validity_unit" aria-label="Validity duration unit" class="form-control" style="flex:1;">
               <option value="">—</option>
               <option value="d" {% if plandef and plandef.validity_duration and plandef.validity_duration.endswith('d') %}selected{% endif %}>Days</option>
               <option value="wk" {% if plandef and plandef.validity_duration and plandef.validity_duration.endswith('wk') %}selected{% endif %}>Weeks</option>
@@ -1174,6 +1174,22 @@ document.addEventListener('change', function(e) {
     }
   }
 });
+
+// Goal and action rows are built by the functions above with bare <label>s.
+// Point each at the control in its own form group, including rows added later.
+let labelSeq = 0;
+function connectLabels(root) {
+  root.querySelectorAll('.form-group > label:not([for])').forEach(label => {
+    if (label.querySelector('input, select, textarea')) return;
+    const control = label.parentElement.querySelector('input:not([type=hidden]), select, textarea');
+    if (!control) return;
+    if (!control.id) control.id = 'builder-field-' + (++labelSeq);
+    label.htmlFor = control.id;
+  });
+}
+new MutationObserver(() => connectLabels(document))
+  .observe(document.body, { childList: true, subtree: true });
+connectLabels(document);
 
 // Init: load existing data or start fresh
 document.addEventListener('DOMContentLoaded', function() {

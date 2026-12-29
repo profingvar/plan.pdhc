@@ -2,8 +2,11 @@ import io
 import os
 from datetime import datetime, timezone
 
-from flask import Blueprint, render_template, request, redirect, url_for, flash, session
-from app.api.auth import sso_login_required
+from flask import (
+    Blueprint, render_template, request, redirect, url_for, flash, session,
+    current_app,
+)
+from app.api.auth import sso_login_required, sso_write_required
 from app import db
 from app.models.concept_models import (
     Concept, CanonicalLib, ConceptType, ResponseType, Unit, ValueSet,
@@ -20,6 +23,7 @@ from app.models.concept_models import (
 )
 from app.services import concept_subsets as subset_svc
 from app.services import concept_categories as cat_svc
+from app.services import concept_deletion
 
 concepts_web_bp = Blueprint('concepts_web', __name__, url_prefix='/concepts')
 
@@ -31,15 +35,23 @@ SORT_KEYS = ('name', 'created', 'class')
 
 #: The filter value that lists concepts marked for deletion.
 DELETION_FILTER = 'marked-for-deletion'
+#: The filter value that lists archived concepts; every other view hides them
+#: (except the deletion queue, which must show everything marked).
+ARCHIVED_FILTER = 'archived'
+SPECIAL_FILTERS = (DELETION_FILTER, ARCHIVED_FILTER)
 
 
 def _list_query(sort, direction, subset_guid):
     q = Concept.query
     if subset_guid == DELETION_FILTER:
         q = q.filter(Concept.marked_for_deletion_at.isnot(None))
+    elif subset_guid == ARCHIVED_FILTER:
+        q = q.filter(Concept.archived.is_(True))
     elif subset_guid:
         q = q.join(ConceptSubsetLink, ConceptSubsetLink.concept_guid == Concept.guid) \
              .filter(ConceptSubsetLink.subset_guid == subset_guid)
+    if subset_guid not in SPECIAL_FILTERS:
+        q = q.filter(Concept.archived.is_(False))
     desc = direction == 'desc'
     if sort == 'created':
         col = Concept.date_created
@@ -68,7 +80,7 @@ def list_concepts():
     direction = 'desc' if request.args.get('dir') == 'desc' else 'asc'
     subset_guid = request.args.get('subset') or None
     subsets = ConceptSubset.query.order_by(ConceptSubset.subset_name).all()
-    if subset_guid and subset_guid != DELETION_FILTER and subset_guid not in {s.guid for s in subsets}:
+    if subset_guid and subset_guid not in SPECIAL_FILTERS and subset_guid not in {s.guid for s in subsets}:
         subset_guid = None
     pagination = _list_query(sort, direction, subset_guid).paginate(
         page=page, per_page=50, error_out=False
@@ -77,6 +89,9 @@ def list_concepts():
                            sort=sort, direction=direction,
                            subset_guid=subset_guid, subsets=subsets,
                            deletion_filter=DELETION_FILTER,
+                           archived_filter=ARCHIVED_FILTER,
+                           n_archived=Concept.query.filter(Concept.archived.is_(True)).count(),
+                           categories=ConceptCategory.query.order_by(ConceptCategory.category_name).all(),
                            n_marked=Concept.query.filter(Concept.marked_for_deletion_at.isnot(None)).count())
 
 
@@ -86,7 +101,7 @@ def _safe_back(default):
 
 
 @concepts_web_bp.route('/deletion-marks', methods=['POST'])
-@sso_login_required
+@sso_write_required
 def mark_for_deletion():
     """Mark (action=mark) or unmark (action=unmark) the ticked concepts for
     deletion. Nothing is deleted here: deleting stays its own explicit step."""
@@ -117,7 +132,7 @@ def mark_for_deletion():
 
 
 @concepts_web_bp.route('/subsets/mark', methods=['POST'])
-@sso_login_required
+@sso_write_required
 def mark_subset():
     """Mark (or, with action=remove, unmark) the ticked concepts for a named
     subset. Naming a new subset creates it."""
@@ -151,8 +166,108 @@ def mark_subset():
     return redirect(back)
 
 
+def _ticked():
+    """The ticked concepts and where to go back to; flashes if none."""
+    back = _safe_back(url_for('concepts_web.list_concepts'))
+    guids = [g for g in request.form.getlist('concept_guid') if g]
+    rows = (Concept.query.filter(Concept.guid.in_(guids))
+            .order_by(Concept.concept_name).all()) if guids else []
+    if not rows:
+        flash('Tick at least one concept first.', 'error')
+    return rows, back
+
+
+def _names(concepts, limit=5):
+    names = ', '.join(f'"{c.concept_name}"' for c in concepts[:limit])
+    return names + (f' and {len(concepts) - limit} more' if len(concepts) > limit else '')
+
+
+def _delete_and_report(concepts):
+    who = (session.get('sso_user') or {}).get('email') or 'unknown'
+    deleted, refused = concept_deletion.delete(concepts)
+    removed = [f'{c.guid} {c.concept_name}' for c in deleted]
+    message = f'Deleted {len(deleted)} concept(s): {_names(deleted)}.' if deleted else ''
+    kept = (f'Not deleted because a PlanDefinition or form definition uses them: '
+            f'{_names(refused)}. Archive them instead.') if refused else ''
+    db.session.commit()
+    if removed:
+        current_app.logger.warning('concepts deleted by %s: %s', who, '; '.join(removed))
+        flash(message, 'success')
+    if kept:
+        flash(kept, 'error')
+    return deleted
+
+
+@concepts_web_bp.route('/bulk/delete', methods=['POST'])
+@sso_write_required
+def bulk_delete():
+    rows, back = _ticked()
+    if rows:
+        _delete_and_report(rows)
+    return redirect(back)
+
+
+@concepts_web_bp.route('/bulk/archive', methods=['POST'])
+@sso_write_required
+def bulk_archive():
+    """action=archive (default) or unarchive."""
+    rows, back = _ticked()
+    if rows:
+        archive = request.form.get('action') != 'unarchive'
+        changed = [c for c in rows if c.archived != archive]
+        for c in changed:
+            c.archived = archive
+        db.session.commit()
+        flash(f'{"Archived" if archive else "Unarchived"} {len(changed)} concept(s).', 'success')
+    return redirect(back)
+
+
+@concepts_web_bp.route('/bulk/groups', methods=['POST'])
+@sso_write_required
+def bulk_assign_groups():
+    """Add the ticked concepts to several groups at once. A group is a subset
+    (`subset:<guid>`, or a new name) or a category (`category:<guid>`). Only
+    adds: existing memberships stay."""
+    rows, back = _ticked()
+    if not rows:
+        return redirect(back)
+    author = (session.get('sso_user') or {}).get('email')
+    chosen = request.form.getlist('group')
+    new_name = (request.form.get('new_group_name') or '').strip()
+    if not chosen and not new_name:
+        flash('Choose at least one group or name a new one.', 'error')
+        return redirect(back)
+    try:
+        subsets, categories = [], []
+        for ref in chosen:
+            kind, _, guid = ref.partition(':')
+            if kind == 'subset':
+                subset = ConceptSubset.query.filter_by(guid=guid).first()
+                if subset is None:
+                    raise subset_svc.SubsetError('Unknown group.')
+                subsets.append(subset)
+            else:
+                categories.extend(cat_svc.resolve_all([guid]))
+        if new_name:
+            subsets.append(subset_svc.get_or_create(new_name, author=author))
+        guids = [c.guid for c in rows]
+        n = sum(subset_svc.mark(guids, s, author=author) for s in dict.fromkeys(subsets))
+        for guid in guids:
+            n += cat_svc.add(guid, categories)
+        db.session.commit()
+    except (subset_svc.SubsetError, cat_svc.UnknownCategory) as e:
+        db.session.rollback()
+        flash(str(e), 'error')
+        return redirect(back)
+    group_names = ([s.subset_name for s in dict.fromkeys(subsets)]
+                   + [c.category_name for c in categories])
+    flash(f'Assigned {len(rows)} concept(s) to {", ".join(group_names)} '
+          f'({n} new membership(s)).', 'success')
+    return redirect(back)
+
+
 @concepts_web_bp.route('/create', methods=['GET', 'POST'])
-@sso_login_required
+@sso_write_required
 def create_concept():
     if request.method == 'POST':
         name = request.form.get('concept_name', '').strip()
@@ -226,7 +341,7 @@ def view_concept(guid):
 
 
 @concepts_web_bp.route('/<guid>/edit', methods=['GET', 'POST'])
-@sso_login_required
+@sso_write_required
 def edit_concept(guid):
     concept = Concept.query.filter_by(guid=guid).first_or_404()
 
@@ -296,13 +411,12 @@ def edit_concept(guid):
 
 
 @concepts_web_bp.route('/<guid>/delete', methods=['POST'])
-@sso_login_required
+@sso_write_required
 def delete_concept(guid):
     concept = Concept.query.filter_by(guid=guid).first_or_404()
-    db.session.delete(concept)
-    db.session.commit()
-    flash(f'Concept "{concept.concept_name}" deleted.', 'success')
-    return redirect(url_for('concepts_web.list_concepts'))
+    if _delete_and_report([concept]):
+        return redirect(url_for('concepts_web.list_concepts'))
+    return redirect(url_for('concepts_web.view_concept', guid=guid))
 
 
 @concepts_web_bp.route('/import', methods=['GET', 'POST'])

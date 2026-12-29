@@ -13,11 +13,11 @@
      style="background:#f9f9f9; margin-bottom:1rem;">
   <h4 style="margin:0 0 0.5rem 0;">Search termbank to fill</h4>
   <div style="flex:1;">
-    <label style="font-size:0.85em;">Query</label>
-    <input type="text" data-termbank-q class="form-control" placeholder="e.g. metformin, hba1c, diabetes…">
+    <label for="termbank-q" style="font-size:0.85em;">Query</label>
+    <input type="text" id="termbank-q" data-termbank-q class="form-control" placeholder="e.g. metformin, hba1c, diabetes…">
   </div>
-  <div style="margin-top:0.5rem;">
-    <label style="font-size:0.85em;">Limit to libraries (none = all)</label>
+  <div style="margin-top:0.5rem;" role="group" aria-labelledby="termbank-systems-label">
+    <span id="termbank-systems-label" style="font-size:0.85em;">Limit to libraries (none = all)</span>
     <div data-termbank-systems></div>
   </div>
   <div data-termbank-results style="margin-top:0.5rem;"></div>

@@ -371,6 +371,10 @@ class Concept(db.Model):
     # concept made before #951 or by hand -- not knowing is not invented.
     import_guid = db.Column(db.String(36), db.ForeignKey('concept_imports.guid', deferrable=True, initially='DEFERRED'), nullable=True)
 
+    # Archived: hidden from the web list and pickers. Lookups by GUID or code,
+    # and every API/FHIR read, are unchanged. Not `status` (retired, #841).
+    archived = db.Column(db.Boolean, default=False, nullable=False, server_default=db.false())
+
     # Marked for deletion: a request, not a deletion. The term stays usable
     # until someone deletes it; NULL = not marked.
     marked_for_deletion_at = db.Column(db.DateTime, nullable=True)

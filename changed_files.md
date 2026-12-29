@@ -1264,3 +1264,10 @@ gates all hold (concept-types 401, intended-uses 401, the four open ones 200);
 - /Users/martiningvar/T7_sidewinder/plan.pdhc/planp/tests/test_record_identity_1060.py (NEW), /Users/martiningvar/T7_sidewinder/plan.pdhc/planp/tests/test_loader_identity_retired.py
 - /Users/martiningvar/T7_sidewinder/plan.pdhc/planp/docs/technical.md — service-key table
 - /Users/martiningvar/T7_sidewinder/plan.pdhc/progress.md, /Users/martiningvar/T7_sidewinder/plan.pdhc/changed_files.md, /Users/martiningvar/T7_sidewinder/plan.pdhc/newtask.txt
+
+## QC wave 4 hardening (2026-12-29, branch `fix/qc-wave4-hardening`)
+
+- Security: `planp/app/config.py`, `planp/app/api/{auth,dispatch,forms}.py`, `planp/app/routes/*.py`, `planp/app/services/{session_headers,dispatch_service}.py`, `planp/.env.example`, `.gitignore`
+- Bulk concept operations: `planp/app/routes/concepts.py`, `planp/app/services/concept_deletion.py`, `planp/app/models/concept_models.py`, `planp/migrations/versions/a7b8c9d0e1f2_concept_archived_flag.py`, `planp/app/templates/concepts/list.html`
+- UI/accessibility: `planp/app/templates/`, `planp/app/static/css/pdhc.css`
+- Tests: `planp/tests/test_qc_wave4.py`

@@ -104,10 +104,11 @@ def test_dev_still_honours_an_explicit_key(env):
     assert _require_secret_key() == 'my-dev-key'
 
 
-def test_AUTH_DISABLED_defaults_to_dev_so_a_bare_checkout_still_runs(env):
-    """With neither variable set — a fresh clone — the service must start."""
+def test_AUTH_DISABLED_unset_is_production(env):
+    """INV-04: with neither variable set there is no dev fallback."""
     _require_secret_key, _PLACEHOLDER_SECRET = _fn()
-    assert len(_require_secret_key()) >= 32
+    with pytest.raises(RuntimeError):
+        _require_secret_key()
 
 
 def test_the_published_placeholder_is_never_returned(env):

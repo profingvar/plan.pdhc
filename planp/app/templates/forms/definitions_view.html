@@ -21,7 +21,7 @@
     {% endif %}
     {% if definition.status == 'draft' %}
     <form method="post" action="{{ url_for('forms_defs_web.delete_definition_route', guid=definition.guid) }}"
-          onsubmit="return confirm('Delete this form definition?');" style="display: inline;">
+          data-confirm="Permanently delete form definition '{{ definition.title }}' and its item list? This cannot be undone. Concepts are kept." onsubmit="return confirm(this.dataset.confirm)" style="display: inline;">
       <button type="submit" class="btn btn-danger btn-sm"><i data-lucide="trash-2"></i> Delete</button>
     </form>
     {% endif %}

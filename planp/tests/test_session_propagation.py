@@ -35,7 +35,7 @@ def test_helper_resolves_and_gates():
 def test_from_session_blob_sid():
     app = _ctx_app()
     with app.test_request_context("/"):
-        session["access_blob"] = {"session_id": SID}
+        session["sso_user"] = {"session_id": SID}
         assert outbound_session_headers() == {"X-Operator-Session-Id": SID}
 
 

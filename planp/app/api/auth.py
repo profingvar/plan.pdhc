@@ -1,7 +1,7 @@
 import functools
 import hmac
 import secrets
-from flask import Blueprint, request, jsonify, redirect, session, url_for, current_app, g
+from flask import Blueprint, abort, request, jsonify, redirect, session, url_for, current_app, g
 from app import limiter  # noqa: F401  (kept for parity with sibling blueprints)
 
 auth_bp = Blueprint('auth', __name__)
@@ -189,6 +189,15 @@ def _refresh_blob_or_clear():
 # SSO-aware role decorator
 # ---------------------------------------------------------------------------
 
+def _blob_role_level(blob):
+    """The role an SSO access blob grants, on the ROLE_LEVELS scale."""
+    if blob.get('is_su_admin'):
+        return ROLE_LEVELS['admin']
+    if blob.get('user_type') == 'professional' and 'planning' in _phases(blob):
+        return ROLE_LEVELS['read_write']
+    return ROLE_LEVELS['read_only']  # any authenticated user
+
+
 def requires_role(min_role):
     """Decorator enforcing minimum role level.
 
@@ -244,16 +253,7 @@ def requires_role(min_role):
                     'change_password_url': _sso_change_password_url(),
                 }), 403
 
-            # SU admins bypass all checks
-            if blob.get('is_su_admin'):
-                return fn(*args, **kwargs)
-
-            # Determine effective role from access blob
-            effective = 1  # read_only — any authenticated user
-            if blob.get('user_type') == 'professional':
-                if 'planning' in _phases(blob):
-                    effective = 2  # read_write
-            if effective < required:
+            if _blob_role_level(blob) < required:
                 return jsonify({'error': 'Insufficient permissions'}), 403
 
             return fn(*args, **kwargs)
@@ -288,6 +288,21 @@ def sso_login_required(fn):
 
         return fn(*args, **kwargs)
     return wrapper
+
+
+def sso_write_required(fn):
+    """`sso_login_required` plus the `read_write` role, for web pages that
+    edit data. Same rule as `requires_role('read_write')` on the API."""
+    @functools.wraps(fn)
+    def check(*args, **kwargs):
+        if not current_app.config.get('AUTH_DISABLED'):
+            # sso_login_required has just refreshed this from SSO.
+            blob = session.get('sso_user') or {}
+            if _blob_role_level(blob) < ROLE_LEVELS['read_write']:
+                abort(403, description='Your account can read but not change '
+                                       'data here (planning role required).')
+        return fn(*args, **kwargs)
+    return sso_login_required(check)
 
 
 # ---------------------------------------------------------------------------

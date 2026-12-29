@@ -1,7 +1,7 @@
 """Forms web UI — list, detail, produce, publish, retire for FHIR Questionnaires."""
 from flask import Blueprint, render_template, request, redirect, url_for, flash
 from app import db
-from app.api.auth import sso_login_required
+from app.api.auth import sso_login_required, sso_write_required
 from app.models.forms_models import Questionnaire, QuestionnaireResponse
 from app.models.concept_models import Concept
 from app.models.fhir_models import PlanDefinition
@@ -85,7 +85,7 @@ def form_detail(form_guid):
 # ---------------------------------------------------------------------------
 
 @forms_web_bp.route('/forms/produce', methods=['GET', 'POST'])
-@sso_login_required
+@sso_write_required
 def produce_form():
     if request.method == 'POST':
         title = request.form.get('title', '').strip()
@@ -151,6 +151,7 @@ def produce_form():
     # GET — render picker page
     concepts = (
         Concept.query
+        .filter(Concept.archived.is_(False))
         .order_by(Concept.concept_name)
         .all()
     )
@@ -169,7 +170,7 @@ def produce_form():
 # ---------------------------------------------------------------------------
 
 @forms_web_bp.route('/forms/<form_guid>/publish', methods=['POST'])
-@sso_login_required
+@sso_write_required
 def publish_form(form_guid):
     version = request.form.get('version', type=int)
     try:
@@ -185,7 +186,7 @@ def publish_form(form_guid):
 # ---------------------------------------------------------------------------
 
 @forms_web_bp.route('/forms/<form_guid>/retire', methods=['POST'])
-@sso_login_required
+@sso_write_required
 def retire_form(form_guid):
     version = request.form.get('version', type=int)
     q = Questionnaire.query.filter_by(form_guid=form_guid, version=version).first()
@@ -208,7 +209,7 @@ def retire_form(form_guid):
 # ---------------------------------------------------------------------------
 
 @forms_web_bp.route('/forms/<form_guid>/edit', methods=['GET', 'POST'])
-@sso_login_required
+@sso_write_required
 def edit_form(form_guid):
     version = request.args.get('version', type=int)
 
@@ -267,7 +268,7 @@ def edit_form(form_guid):
 # ---------------------------------------------------------------------------
 
 @forms_web_bp.route('/forms/<form_guid>/delete', methods=['POST'])
-@sso_login_required
+@sso_write_required
 def delete_form(form_guid):
     delete_all = request.form.get('delete_all') == 'true'
 
@@ -322,7 +323,7 @@ def delete_form(form_guid):
 
 
 @forms_web_bp.route('/forms/<form_guid>/archive', methods=['POST'])
-@sso_login_required
+@sso_write_required
 def archive_form(form_guid):
     """Toggle archived flag on all versions of a form."""
     forms = Questionnaire.query.filter_by(form_guid=form_guid).all()

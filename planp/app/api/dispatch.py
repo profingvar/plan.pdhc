@@ -10,6 +10,7 @@ zero callers.
 import bleach
 from flask import Blueprint, request, jsonify
 from app import limiter
+from app.api.auth import requires_role
 from app.services.dispatch_service import handle_dispatch
 
 dispatch_bp = Blueprint('dispatch_api', __name__)
@@ -29,6 +30,7 @@ def _dispatch(guid):
 
 
 @dispatch_bp.route('/PlanDefinition/<guid>/dispatch', methods=['POST'])
+@requires_role('read_only')  # validates only, writes nothing
 def dispatch_plan_definition(guid):
     """Validate a PlanDefinition dispatch: checks PlanDefinition exists
     and contract is active."""

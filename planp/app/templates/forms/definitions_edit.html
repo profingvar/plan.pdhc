@@ -98,7 +98,7 @@
                     <input type="hidden" name="action" value="remove_item">
                     <input type="hidden" name="item_guid" value="{{ item.guid }}">
                     <button type="submit" class="btn btn-danger btn-sm" title="Remove"
-                            onclick="return confirm('Remove this concept?');"><i data-lucide="x"></i></button>
+                            data-confirm="Remove '{{ item.display_text_override or item.concept_name or 'this concept' }}' from this form definition? The concept itself is kept." onclick="return confirm(this.dataset.confirm)"><i data-lucide="x"></i></button>
                   </form>
                 </div>
               </td>
