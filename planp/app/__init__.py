@@ -298,6 +298,15 @@ def _register_cli(app):
         db.session.commit()
         click.echo(f'{concept.concept_name} {concept.guid}')
 
+    @app.cli.command('seed-note-extract-concepts')
+    def seed_note_extract_concepts_cmd():
+        """Create or repair the six derived Clinical Note concepts (T-0023). Idempotent."""
+        from app.services.note_extract import ensure_concepts
+        concepts = ensure_concepts()
+        db.session.commit()
+        for concept in concepts:
+            click.echo(f'{concept.concept_name} {concept.guid}')
+
     @app.cli.command('export-concepts')
     @click.argument('path', type=click.Path(dir_okay=False))
     @click.option('--category', default=None, help="Only concepts in this category (name or guid; ';' = any of).")

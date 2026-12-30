@@ -1279,3 +1279,10 @@ gates all hold (concept-types 401, intended-uses 401, the four open ones 200);
 - planp/app/models/{activity_models,concept_models}.py; planp/app/api/plandefinitions.py; planp/app/routes/plandefinitions.py; planp/app/services/fhir_service.py; planp/app/templates/plandefinitions/builder.html
 - planp/tests/test_clinical_note_t0011.py (NEW)
 - planp/docs/api_reference.md, planp/docs/technical.md
+
+## T-0023 — Derived Clinical Note concepts, Track A (2026-12-30)
+- planp/app/services/note_extract.py (NEW) — six canonical derived concepts, guids and value codes
+- planp/migrations/versions/e2c201a0b0c2_note_extract_concepts.py (NEW) — seeds them; rows only
+- planp/app/__init__.py — NEW `flask seed-note-extract-concepts`
+- planp/tests/test_note_extract_t0023.py (NEW); planp/tests/test_concept_subsets.py — migration head
+- planp/docs/technical.md, changed_files.md

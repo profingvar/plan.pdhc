@@ -119,6 +119,27 @@ after the continuous-timing check and is not overridable. `note_header` is
 stored as typed, in both the `action` JSON and the `activities` row, so
 templates must escape it.
 
+### Derived Clinical Note concepts — T-0023 (`app/services/note_extract.py`)
+
+Six concepts that cdr1's deterministic note extractor states about a Clinical
+Note. The guids are constants shared with cdr, mirror, dashboard and analyse;
+the prefix is `00000000-0000-4000-8000-00000000`.
+
+| Concept | Name | Response type | Value set | Values (guid: code) |
+|---|---|---|---|---|
+| `c201` | Note: Symptom Worsening | Boolean | – | – |
+| `c202` | Note: Medication Adherence Issue | Boolean | – | – |
+| `c203` | Note: Follow-up Requested | Boolean | – | – |
+| `c204` | Note: Red Flag Mentioned | Boolean | – | – |
+| `c205` | Note: Length Bucket | Single choice | `c250` | `c251`: `short`, `c252`: `medium`, `c253`: `long` |
+| `c206` | Note: Origin Type | Single choice | `c260` | `c261`: `scheduled`, `c262`: `spontaneous` |
+
+Migration `e2c201a0b0c2` (rows only) seeds them in the `local` library on the
+existing response types; a type is created only where the database has none.
+`flask seed-note-extract-concepts` creates or repairs the same rows by hand
+(idempotent). A value's code is its `canonical_refnumber`. The downgrade
+removes only the rows it created that nothing refers to.
+
 ### Diagnosis-review steps — #984 (`app/services/diagnosis_review.py`)
 
 A PlanDefinition action with `is_diagnosis_review: true` and a `code_scope`
