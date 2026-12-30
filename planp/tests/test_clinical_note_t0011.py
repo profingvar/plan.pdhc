@@ -16,6 +16,8 @@ from app.models.activity_models import Activity
 from app.models.concept_models import CanonicalLib, Concept, ResponseType
 from app.models.fhir_models import PlanDefinition
 from app.services import clinical_note as cn
+from app.services import plandef_validation
+from app.services.forms_service import _map_response_type
 from tests.conftest import SAMPLE_ACCESS_BLOB, set_sso_session
 
 GUID = '00000000-0000-4000-8000-00000000c101'
@@ -60,7 +62,7 @@ def _assert_canonical(row, lib_name, rt_name):
     assert row['concept_name'] == 'Clinical Note'
     assert row['canonical_refnumber'] == '34109-9'
     assert row['max_length'] == 1024
-    assert lib_name.lower() == 'loinc' and rt_name.lower() == 'text'
+    assert lib_name.lower() == 'loinc' and rt_name.lower() in ('free text', 'text')
 
 
 def test_seed_is_idempotent_and_canonical(app):
@@ -105,6 +107,35 @@ def test_seed_matches_on_the_guid_not_the_loinc_code(app):
         db.session.commit()
 
 
+#: (response types already there, the one the note must use)
+TYPES = [((), 'Free text'), (('Free text',), 'Free text'), (('FREE TEXT',), 'FREE TEXT'),
+         (('Text',), 'Text'), (('Text', 'Free text'), 'Free text')]
+
+
+@pytest.mark.parametrize('existing,used', TYPES)
+def test_seed_reuses_the_free_text_type(db_session, existing, used):
+    ResponseType.query.filter(db.func.lower(ResponseType.response_type_name)
+                              .in_(['free text', 'text'])).delete()
+    for n in existing:
+        db.session.add(ResponseType(guid=f'rt-{n}', response_type_name=n,
+                                    response_type_display_text='kept', author='someone'))
+    db.session.flush()
+    c = cn.ensure_concept()
+    db.session.expire_all()
+    assert cn.ensure_concept().response_type == c.response_type
+    assert c.response_type_rel.response_type_name == used
+    rows = ResponseType.query.filter(db.func.lower(ResponseType.response_type_name)
+                                     .in_(['free text', 'text'])).all()
+    assert sorted(r.response_type_name for r in rows) == sorted(existing or ['Free text'])
+    if existing:
+        assert c.response_type == f'rt-{used}'
+        assert {(r.guid, r.response_type_display_text, r.author) for r in rows} == {
+            (f'rt-{n}', 'kept', 'someone') for n in existing}
+    # plan's own readers of the name see text, whichever row it is
+    assert _map_response_type(used) == 'text'
+    assert plandef_validation.validate_concept(c.to_dict()) == []
+
+
 def test_cli_seeds_the_concept(app):
     r = app.test_cli_runner().invoke(args=['seed-clinical-note'])
     assert r.exit_code == 0 and GUID in r.output
@@ -123,8 +154,8 @@ def _migration():
     return mod
 
 
-@pytest.mark.parametrize('existing_lookups', [False, True])
-def test_migration_seeds_the_same_concept(existing_lookups):
+@pytest.mark.parametrize('existing,used', TYPES)
+def test_migration_seeds_the_same_concept(existing, used):
     """On a schema without the two columns, as production is today."""
     mod = _migration()
     engine = sa.create_engine('sqlite://')
@@ -135,15 +166,18 @@ def test_migration_seeds_the_same_concept(existing_lookups):
         old.tables[table]._columns.remove(old.tables[table].c[column])
     with engine.begin() as conn:
         old.create_all(conn)
-        if existing_lookups:
+        types = 'SELECT * FROM response_types ORDER BY guid'
+        for n in existing:
+            conn.execute(old.tables['response_types'].insert().values(
+                guid=f'rt-{n}', response_type_name=n, author='someone'))
+        before = conn.execute(sa.text(types)).all()
+        if existing:
             conn.execute(old.tables['canonical_libs'].insert().values(
                 guid='lib-1', canonical_lib_name='LOINC', canonical_lib_url='http://loinc.org'))
-            conn.execute(old.tables['response_types'].insert().values(
-                guid='rt-1', response_type_name='text'))
-            # another concept on the same LOINC code: not the canonical one
+            # another free-text concept on the same LOINC code: not the canonical one
             conn.execute(old.tables['concepts'].insert().values(
                 guid='c-other', canonical_lib='lib-1', canonical_refnumber='34109-9',
-                concept_name='Local note', response_type='rt-1'))
+                concept_name='Local note', response_type=f'rt-{used}'))
         with Operations.context(MigrationContext.configure(conn)):
             mod.upgrade()
             mod.seed(conn)                      # a second run changes nothing
@@ -151,17 +185,24 @@ def test_migration_seeds_the_same_concept(existing_lookups):
             'SELECT c.*, l.canonical_lib_name, r.response_type_name FROM concepts c '
             'JOIN canonical_libs l ON l.guid = c.canonical_lib '
             'JOIN response_types r ON r.guid = c.response_type')).mappings().all()
-        if existing_lookups:
+        if existing:
             other = next(r for r in rows if r['guid'] == 'c-other')
-            assert (other['concept_name'], other['max_length']) == ('Local note', None)
+            assert (other['concept_name'], other['max_length'], other['response_type']) == (
+                'Local note', None, f'rt-{used}')
             rows = [r for r in rows if r['guid'] != 'c-other']
         assert len(rows) == 1
         _assert_canonical(rows[0], rows[0]['canonical_lib_name'], rows[0]['response_type_name'])
-        if existing_lookups:
-            assert (rows[0]['canonical_lib'], rows[0]['response_type']) == ('lib-1', 'rt-1')
+        assert rows[0]['response_type_name'] == used
+        after = conn.execute(sa.text(types)).all()
+        if existing:
+            assert (rows[0]['canonical_lib'], rows[0]['response_type']) == ('lib-1', f'rt-{used}')
+            assert after == before              # no row added, renamed or altered
+        else:
+            assert len(after) == 1
         assert 'note_header' in {c['name'] for c in sa.inspect(conn).get_columns('activities')}
         with Operations.context(MigrationContext.configure(conn)):
             mod.downgrade()
+        assert conn.execute(sa.text(types)).all() == after
         assert 'max_length' not in {c['name'] for c in sa.inspect(conn).get_columns('concepts')}
 
 

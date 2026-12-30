@@ -9,7 +9,8 @@ Additive only: two nullable columns and one canonical concept.
   * concepts.max_length      longest answer a text concept accepts; NULL = no limit
   * activities.note_header   heading of a scheduled Clinical Note; NULL elsewhere
   * the concept 00000000-0000-4000-8000-00000000c101, plus its `loinc` library
-    and `Text` response type where this database has none
+    where this database has none. The response type is the existing `Free text`
+    (else `Text`), used as it is; `Free text` is created only where neither exists
 
 Idempotent on the guid. Same rows as app/services/clinical_note.ensure_concept,
 written as SQL because a migration must not follow later changes to the app.
@@ -49,10 +50,11 @@ def seed(bind):
         url='http://loinc.org')
     rt = _guid_or_insert(
         bind,
-        "SELECT guid FROM response_types WHERE lower(response_type_name) = 'text'",
+        "SELECT guid FROM response_types WHERE lower(response_type_name) IN ('free text', 'text') "
+        "ORDER BY CASE lower(response_type_name) WHEN 'free text' THEN 0 ELSE 1 END, id LIMIT 1",
         "INSERT INTO response_types (guid, response_type_name, response_type_display_text, "
         "author, vers_number, date_created, date_valid) "
-        "VALUES (:guid, 'Text', 'Text', :author, 1, :now, :now)")
+        "VALUES (:guid, 'Free text', 'Free text', :author, 1, :now, :now)")
     fixed = {'guid': CONCEPT_GUID, 'lib': lib, 'rt': rt}
     updated = bind.execute(sa.text(
         "UPDATE concepts SET concept_name = 'Clinical Note', canonical_lib = :lib, "
@@ -76,6 +78,8 @@ def upgrade():
 
 def downgrade():
     # The concept stays: plans and stored notes may refer to it, and it is an
-    # ordinary concept row without the two columns.
+    # ordinary concept row without the two columns. Its library and response
+    # type stay too, whether or not upgrade() created them: other concepts may
+    # use them.
     op.drop_column('activities', 'note_header')
     op.drop_column('concepts', 'max_length')

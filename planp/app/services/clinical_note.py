@@ -19,7 +19,10 @@ from app.services.canonical_libs import REGISTERED_SYSTEM_URLS
 
 CONCEPT_GUID = '00000000-0000-4000-8000-00000000c101'
 CONCEPT_NAME = 'Clinical Note'
-RESPONSE_TYPE_NAME = 'Text'
+#: Names plan uses for free text, in order of preference; every consumer maps
+#: both onto the wire's `text`. The first is the live row's name, and the one
+#: given to a new row where neither exists.
+RESPONSE_TYPE_NAMES = ('Free text', 'Text')
 MAX_LENGTH = 1024
 
 LOINC_CODE = '34109-9'
@@ -49,11 +52,13 @@ def ensure_concept() -> Concept:
                            canonical_lib_display_text='LOINC',
                            canonical_lib_url=LOINC_SYSTEM, author=SEED_AUTHOR)
         db.session.add(lib)
-    rt = ResponseType.query.filter(
-        db.func.lower(ResponseType.response_type_name) == RESPONSE_TYPE_NAME.lower()).first()
+    rt = None
+    for name in RESPONSE_TYPE_NAMES:
+        rt = rt or ResponseType.query.filter(
+            db.func.lower(ResponseType.response_type_name) == name.lower()).first()
     if rt is None:
-        rt = ResponseType(response_type_name=RESPONSE_TYPE_NAME,
-                          response_type_display_text=RESPONSE_TYPE_NAME,
+        rt = ResponseType(response_type_name=RESPONSE_TYPE_NAMES[0],
+                          response_type_display_text=RESPONSE_TYPE_NAMES[0],
                           author=SEED_AUTHOR)
         db.session.add(rt)
     db.session.flush()

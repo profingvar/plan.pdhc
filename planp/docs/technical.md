@@ -112,7 +112,8 @@ integrators use.
 The canonical free-text concept `00000000-0000-4000-8000-00000000c101` is a
 constant shared by every PDHC service. Migration `e1c101a0b0c1` adds
 `concepts.max_length` and `activities.note_header` (both nullable) and seeds
-the concept; `flask seed-clinical-note` creates or repairs it by hand
+the concept on the existing `Free text` response type (else `Text`; created
+as `Free text` only where neither exists); `flask seed-clinical-note` creates or repairs it by hand
 (idempotent, the same rows). `validate_actions()` runs on all four save paths
 after the continuous-timing check and is not overridable. `note_header` is
 stored as typed, in both the `action` JSON and the `activities` row, so
