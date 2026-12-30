@@ -58,7 +58,7 @@ def _codes(actions):
 def _assert_canonical(row, lib_name, rt_name):
     assert row['guid'] == GUID
     assert row['concept_name'] == 'Clinical Note'
-    assert row['canonical_refnumber'] == '11488-4'
+    assert row['canonical_refnumber'] == '34109-9'
     assert row['max_length'] == 1024
     assert lib_name.lower() == 'loinc' and rt_name.lower() == 'text'
 
@@ -85,8 +85,24 @@ def test_seed_repairs_contract_fields_and_keeps_the_rest(app):
         cn.ensure_concept()
         db.session.commit()
         c = Concept.query.filter_by(guid=GUID).one()
-        assert (c.max_length, c.canonical_refnumber) == (1024, '11488-4')
+        assert (c.max_length, c.canonical_refnumber) == (1024, '34109-9')
         assert c.concept_explain == 'written by an author'
+
+
+def test_seed_matches_on_the_guid_not_the_loinc_code(app):
+    with app.app_context():
+        c = cn.ensure_concept()
+        other = Concept(guid=str(uuid.uuid4()), canonical_lib=c.canonical_lib,
+                        canonical_refnumber='34109-9', concept_name='Local note')
+        db.session.add(other)
+        db.session.delete(c)
+        db.session.commit()
+        assert cn.ensure_concept().guid == GUID
+        db.session.commit()
+        kept = Concept.query.filter_by(guid=other.guid).one()
+        assert (kept.concept_name, kept.max_length) == ('Local note', None)
+        db.session.delete(kept)
+        db.session.commit()
 
 
 def test_cli_seeds_the_concept(app):
@@ -124,6 +140,10 @@ def test_migration_seeds_the_same_concept(existing_lookups):
                 guid='lib-1', canonical_lib_name='LOINC', canonical_lib_url='http://loinc.org'))
             conn.execute(old.tables['response_types'].insert().values(
                 guid='rt-1', response_type_name='text'))
+            # another concept on the same LOINC code: not the canonical one
+            conn.execute(old.tables['concepts'].insert().values(
+                guid='c-other', canonical_lib='lib-1', canonical_refnumber='34109-9',
+                concept_name='Local note', response_type='rt-1'))
         with Operations.context(MigrationContext.configure(conn)):
             mod.upgrade()
             mod.seed(conn)                      # a second run changes nothing
@@ -131,6 +151,10 @@ def test_migration_seeds_the_same_concept(existing_lookups):
             'SELECT c.*, l.canonical_lib_name, r.response_type_name FROM concepts c '
             'JOIN canonical_libs l ON l.guid = c.canonical_lib '
             'JOIN response_types r ON r.guid = c.response_type')).mappings().all()
+        if existing_lookups:
+            other = next(r for r in rows if r['guid'] == 'c-other')
+            assert (other['concept_name'], other['max_length']) == ('Local note', None)
+            rows = [r for r in rows if r['guid'] != 'c-other']
         assert len(rows) == 1
         _assert_canonical(rows[0], rows[0]['canonical_lib_name'], rows[0]['response_type_name'])
         if existing_lookups:
@@ -191,7 +215,7 @@ def test_api_create_persists_and_exports_the_header(web, app):
     assert action['note_header'] == HEADER and _header_ext(action) == [HEADER]
     assert action['code']['coding'] == [
         {'system': 'https://plan.pdhc.se/concepts', 'code': GUID, 'display': 'Clinical Note'},
-        {'system': 'http://loinc.org', 'code': '11488-4', 'display': 'Clinical Note'}]
+        {'system': 'http://loinc.org', 'code': '34109-9', 'display': 'Note'}]
     assert action['timingTiming'] == {'repeat': {'count': 1}}
     assert 'extension' not in other and 'code' not in other
 

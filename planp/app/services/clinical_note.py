@@ -22,7 +22,8 @@ CONCEPT_NAME = 'Clinical Note'
 RESPONSE_TYPE_NAME = 'Text'
 MAX_LENGTH = 1024
 
-LOINC_CODE = '11488-4'
+LOINC_CODE = '34109-9'
+LOINC_DISPLAY = 'Note'  # LOINC's own name for the code, not ours
 LOINC_SYSTEM = REGISTERED_SYSTEM_URLS['loinc']
 CONCEPT_SYSTEM = f'{PLAN_BASE}/concepts'
 
@@ -36,7 +37,8 @@ SEED_AUTHOR = 'system (T-0011)'
 def ensure_concept() -> Concept:
     """The canonical concept row, created or repaired. Idempotent; no commit.
 
-    Only the fields the shared contract fixes are repaired, so a display text
+    Matched on the concept GUID alone: another concept may hold the same LOINC
+    code and is left as it is. Only the fields the shared contract fixes are repaired, so a display text
     or explanation somebody wrote is kept. The migration e1c101a0b0c1 does the
     same in SQL; tests/test_clinical_note_t0011.py holds the two together.
     """
@@ -125,7 +127,7 @@ def fhir_code() -> dict:
     """The concept as a CodeableConcept: plan's own identity first, then LOINC."""
     return {'coding': [
         {'system': CONCEPT_SYSTEM, 'code': CONCEPT_GUID, 'display': CONCEPT_NAME},
-        {'system': LOINC_SYSTEM, 'code': LOINC_CODE, 'display': CONCEPT_NAME},
+        {'system': LOINC_SYSTEM, 'code': LOINC_CODE, 'display': LOINC_DISPLAY},
     ], 'text': CONCEPT_NAME}
 
 

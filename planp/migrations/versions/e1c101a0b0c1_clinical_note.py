@@ -56,14 +56,14 @@ def seed(bind):
     fixed = {'guid': CONCEPT_GUID, 'lib': lib, 'rt': rt}
     updated = bind.execute(sa.text(
         "UPDATE concepts SET concept_name = 'Clinical Note', canonical_lib = :lib, "
-        "canonical_refnumber = '11488-4', response_type = :rt, max_length = 1024 "
+        "canonical_refnumber = '34109-9', response_type = :rt, max_length = 1024 "
         "WHERE guid = :guid"), fixed)
     if updated.rowcount == 0:
         bind.execute(sa.text(
             "INSERT INTO concepts (guid, canonical_lib, canonical_refnumber, concept_name, "
             "concept_display_text, status, response_type, max_length, no_of_values_connected, "
             "author, vers_number, date_created, date_valid, archived) "
-            "VALUES (:guid, :lib, '11488-4', 'Clinical Note', 'Clinical Note', 'draft', :rt, "
+            "VALUES (:guid, :lib, '34109-9', 'Clinical Note', 'Clinical Note', 'draft', :rt, "
             "1024, 0, :author, 1, :now, :now, false)"),
             {**fixed, 'author': AUTHOR, 'now': datetime.now(timezone.utc)})
 

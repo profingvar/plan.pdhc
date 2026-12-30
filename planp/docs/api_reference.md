@@ -643,7 +643,7 @@ Partial updates are supported. If `goals` or `actions` are provided, existing re
 
 A **Clinical Note** is scheduled as an ordinary activity holding a transaction
 on the canonical concept `00000000-0000-4000-8000-00000000c101` (response type
-`Text`, `max_length` 1024, LOINC `11488-4`). The activity may carry
+`Text`, `max_length` 1024, LOINC `34109-9`). The activity may carry
 `note_header`, the heading shown to whoever writes the note:
 
 ```json
@@ -752,7 +752,7 @@ The exported action keeps `note_header` beside the other plan fields and adds:
 {"code": {"coding": [
     {"system": "https://plan.pdhc.se/concepts",
      "code": "00000000-0000-4000-8000-00000000c101", "display": "Clinical Note"},
-    {"system": "http://loinc.org", "code": "11488-4", "display": "Clinical Note"}],
+    {"system": "http://loinc.org", "code": "34109-9", "display": "Note"}],
    "text": "Clinical Note"},
  "extension": [{"url": "urn:pdhc:fhir:extension:clinical-note-header",
                 "valueString": "Follow-up after discharge"}]}
