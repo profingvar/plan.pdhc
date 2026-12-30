@@ -20,7 +20,7 @@ It supersedes `sim.pdhc/concepts/load_to_plan.py` (concepts-only, and its
 ## Usage
 
 ```bash
-export PLAN_LOADER_SERVICE_KEY=...          # = plan.pdhc/.env on miserver
+export PLAN_LOADER_SERVICE_KEY=...          # = plan.pdhc/.env on the server
 python3 load_catalogue.py catalogue.yaml --dry-run     # resolve + report, no writes
 python3 load_catalogue.py catalogue.yaml               # apply
 python3 load_catalogue.py catalogue.yaml --update      # also PUT valueset/range onto

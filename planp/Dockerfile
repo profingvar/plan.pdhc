@@ -1,4 +1,4 @@
-FROM python:3.11-slim
+FROM python:3.12-slim
 
 # Build context is the REPO ROOT (one level above this Dockerfile) so we
 # can COPY the documentation that lives at the project root. See

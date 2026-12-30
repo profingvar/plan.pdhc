@@ -111,7 +111,7 @@ integrators use.
 
 A PlanDefinition action with `is_diagnosis_review: true` and a `code_scope`
 (ICD-11 MMS stem-code prefixes) is a clinician step that opens an icd11.pdhc
-diagnosis session; contract `~/T7_sidewinder/plans/984_diagnosis_review_contract.md`.
+diagnosis session; contract `~/workspace/plans/984_diagnosis_review_contract.md`.
 `validate_actions()` runs on all four save paths (web create/edit, API
 POST/PUT) before anything is mutated; a bad step is refused by name (flash /
 HTTP 422 `diagnosis_review_invalid`) and is **not** overridable by an admin,
