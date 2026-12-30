@@ -17,6 +17,7 @@ from app.services.save_guard import guard_plandef, SaveBlocked  # #521 GA-5
 from app.services.fhir_service import FHIRService
 from app.services import plandef_version
 from app.services import clinical_note, continuous_timing, diagnosis_review  # #984
+from app.services import note_extract  # T-0023
 from app.services.name_uniqueness import NameUniquenessService
 
 plandef_web_bp = Blueprint('plandefinitions_web', __name__, url_prefix='/plandefinitions')
@@ -98,11 +99,13 @@ def builder():
         if plandef:
             existing_goals, existing_actions = _build_existing_data(plandef)
 
-    # Archived concepts are not offered, but stay selectable where this
-    # plan already uses them, or saving would drop them.
+    # Archived concepts and the machine-derived note concepts (T-0023) are not
+    # offered, but stay selectable where this plan already uses them, or saving
+    # would drop them.
     used = json.dumps([existing_goals, existing_actions])
     concepts = [c for c in Concept.query.order_by(Concept.concept_name)
-                if not c.archived or c.guid in used]
+                if c.guid in used
+                or not (c.archived or c.guid in note_extract.CONCEPT_GUIDS)]
     units = Unit.query.order_by(Unit.unit_name).all()
     valuesets = ValueSet.query.order_by(ValueSet.valueset_name).all()
     plandef_types = PlanDefType.query.order_by(PlanDefType.plandef_type_name).all()

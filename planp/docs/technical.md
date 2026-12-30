@@ -140,6 +140,11 @@ existing response types; a type is created only where the database has none.
 (idempotent). A value's code is its `canonical_refnumber`. The downgrade
 removes only the rows it created that nothing refers to.
 
+The PlanDefinition and FormDefinition builders do not offer these six, so nobody
+schedules one by mistake; a plan that already uses one keeps it selectable. They
+are not archived: `/api/v1/concepts` and the FHIR terminology endpoints return
+them as usual.
+
 ### Diagnosis-review steps — #984 (`app/services/diagnosis_review.py`)
 
 A PlanDefinition action with `is_diagnosis_review: true` and a `code_scope`

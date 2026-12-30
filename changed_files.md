@@ -1285,4 +1285,5 @@ gates all hold (concept-types 401, intended-uses 401, the four open ones 200);
 - planp/migrations/versions/e2c201a0b0c2_note_extract_concepts.py (NEW) — seeds them; rows only
 - planp/app/__init__.py — NEW `flask seed-note-extract-concepts`
 - planp/tests/test_note_extract_t0023.py (NEW); planp/tests/test_concept_subsets.py — migration head
+- planp/app/routes/plandefinitions.py, planp/app/routes/form_definitions.py — review follow-up: builder pickers leave out the six
 - planp/docs/technical.md, changed_files.md

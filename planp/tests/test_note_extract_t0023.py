@@ -2,7 +2,10 @@
 from __future__ import annotations
 
 import importlib.util
+import json
 import pathlib
+import re
+import uuid
 
 import pytest
 import sqlalchemy as sa
@@ -13,8 +16,10 @@ from app import db
 from app.models.concept_models import (
     CanonicalLib, Concept, ResponseType, ValueCatalog, ValueSet, ValueSetValue,
 )
+from app.models.fhir_models import PlanDefinition
 from app.services import note_extract as ne
-from app.services import plandef_validation
+from app.services import clinical_note, plandef_validation
+from app.services.form_definitions_service import create_form_definition
 from app.services.forms_service import _map_response_type
 from tests.conftest import SAMPLE_ACCESS_BLOB, set_sso_session
 
@@ -144,6 +149,46 @@ def test_concept_api_search_lists_all_six(web):
 def test_concepts_are_in_the_fhir_codesystem(web):
     d = web.get('/api/v1/CodeSystem/plan-pdhc-local').get_json()
     assert set(EXPECTED) <= {c['code'] for c in d['concept']}
+
+
+# --- the builder pickers ---------------------------------------------------------
+
+def _plan_picker(web, query=''):
+    page = web.get(f'/plandefinitions/builder{query}').get_data(as_text=True)
+    return {c['guid'] for c in json.loads(re.search(r'const CONCEPTS = (.*);\n', page).group(1))}
+
+
+def test_builder_pickers_leave_them_out_but_the_api_does_not(web, app):
+    with app.app_context():
+        clinical_note.ensure_concept()      # an ordinary concept: still offered
+        db.session.commit()
+        form = create_form_definition({'title': f'ne-{uuid.uuid4().hex[:8]}'})['guid']
+
+    plan = _plan_picker(web)
+    page = web.get(f'/forms/definitions/{form}/edit').get_data(as_text=True)
+    offered = set(re.findall(r'name="concept_guid" value="([^"]+)"', page))
+    for picker in (plan, offered):
+        assert clinical_note.CONCEPT_GUID in picker
+        assert not picker & set(EXPECTED)
+
+    items = web.get('/api/v1/concepts?search=Note: &per_page=200').get_json()['items']
+    assert set(EXPECTED) <= {i['guid'] for i in items}
+    for guid in EXPECTED:
+        assert web.get(f'/api/v1/concepts/{guid}').status_code == 200
+    with app.app_context():
+        rows = Concept.query.filter(Concept.guid.in_(EXPECTED)).all()
+        assert [c.archived for c in rows] == [False] * 6
+
+
+def test_plan_picker_keeps_one_the_plan_already_uses(web, app):
+    """As for archived concepts: hiding it would drop it on the next save."""
+    with app.app_context():
+        pd = PlanDefinition(title=f'ne-{uuid.uuid4().hex[:8]}', status='draft', action=json.dumps(
+            [{'title': 'a', 'transactions': [{'concept_guid': P + 'c201'}]}]))
+        db.session.add(pd)
+        db.session.commit()
+        fhir_id = pd.fhir_id
+    assert _plan_picker(web, f'?plandef_id={fhir_id}') & set(EXPECTED) == {P + 'c201'}
 
 
 # --- the migration --------------------------------------------------------------

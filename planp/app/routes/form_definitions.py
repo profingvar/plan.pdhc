@@ -4,6 +4,7 @@ from app import db
 from app.api.auth import sso_login_required, sso_write_required
 from app.models.forms_models import FormDefinition, FormDefinitionItem
 from app.models.concept_models import Concept
+from app.services import note_extract
 from app.services.form_definitions_service import (
     create_form_definition, update_form_definition, delete_form_definition,
     get_form_definition, add_item, update_item, remove_item, reorder_items,
@@ -136,8 +137,11 @@ def edit_definition(guid):
                     flash(f'Error: {e.message}', 'error')
             return redirect(url_for('forms_defs_web.edit_definition', guid=guid))
 
-    # GET — load concepts for picker
-    concepts = Concept.query.filter(Concept.archived.is_(False)).order_by(Concept.concept_name).all()
+    # GET — load concepts for picker; nobody is asked the derived ones (T-0023)
+    concepts = Concept.query.filter(
+        Concept.archived.is_(False),
+        Concept.guid.notin_(note_extract.CONCEPT_GUIDS),
+    ).order_by(Concept.concept_name).all()
     # Refresh definition after any POST
     definition = get_form_definition(guid)
 
