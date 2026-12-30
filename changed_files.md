@@ -1271,3 +1271,11 @@ gates all hold (concept-types 401, intended-uses 401, the four open ones 200);
 - Bulk concept operations: `planp/app/routes/concepts.py`, `planp/app/services/concept_deletion.py`, `planp/app/models/concept_models.py`, `planp/migrations/versions/a7b8c9d0e1f2_concept_archived_flag.py`, `planp/app/templates/concepts/list.html`
 - UI/accessibility: `planp/app/templates/`, `planp/app/static/css/pdhc.css`
 - Tests: `planp/tests/test_qc_wave4.py`
+
+## T-0011 — Clinical Note concept and scheduled note_header (2026-12-30)
+- planp/app/services/clinical_note.py (NEW) — canonical concept, note_header rule, FHIR shape
+- planp/migrations/versions/e1c101a0b0c1_clinical_note.py (NEW) — concepts.max_length, activities.note_header, concept seed
+- planp/app/__init__.py — NEW `flask seed-clinical-note`
+- planp/app/models/{activity_models,concept_models}.py; planp/app/api/plandefinitions.py; planp/app/routes/plandefinitions.py; planp/app/services/fhir_service.py; planp/app/templates/plandefinitions/builder.html
+- planp/tests/test_clinical_note_t0011.py (NEW)
+- planp/docs/api_reference.md, planp/docs/technical.md

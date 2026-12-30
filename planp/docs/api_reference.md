@@ -639,6 +639,30 @@ Content-Type: application/json
 
 Partial updates are supported. If `goals` or `actions` are provided, existing relational rows are replaced. Orphaned activities (not referenced by any PlanDefinition) are cleaned up.
 
+### Clinical Note activities (T-0011)
+
+A **Clinical Note** is scheduled as an ordinary activity holding a transaction
+on the canonical concept `00000000-0000-4000-8000-00000000c101` (response type
+`Text`, `max_length` 1024, LOINC `11488-4`). The activity may carry
+`note_header`, the heading shown to whoever writes the note:
+
+```json
+{"title": "Monthly note", "note_header": "Follow-up after discharge",
+ "timing_type": "repeat", "timing_frequency": 1, "timing_period": 1,
+ "timing_period_unit": "mo",
+ "transactions": [{"concept_guid": "00000000-0000-4000-8000-00000000c101",
+                   "requirement_type": "required"}]}
+```
+
+`note_header` is optional: 1..120 Unicode characters after trimming; absent or
+blank becomes `"Clinical Note"`. A longer one, one that is not text, or one on
+an activity without the Clinical Note concept is refused with **HTTP 422**
+`{"error": "note_header_invalid", "issues": [{"code", "message", "action_index"}]}`
+(codes `note_header_too_long`, `note_header_invalid`, `note_header_without_note`).
+
+The response's `activities[]` carry `note_header` (`null` on other activities)
+and each transaction carries its concept's `max_length` (`null` = no limit).
+
 ### Diagnosis-review actions (#984)
 
 An entry in `actions` may be a **diagnosis-review step** — a clinician opens an
@@ -719,6 +743,20 @@ When a Questionnaire has been produced from a PlanDefinition (via `/api/v1/forms
 ```
 
 This allows downstream consumers (request.pdhc, 1177.pdhc) to discover which Questionnaires to issue to a patient as part of a care plan. Only the latest active version of each linked Questionnaire is included. These actions are appended after any manually authored actions.
+
+### Clinical Note activities (T-0011)
+
+The exported action keeps `note_header` beside the other plan fields and adds:
+
+```json
+{"code": {"coding": [
+    {"system": "https://plan.pdhc.se/concepts",
+     "code": "00000000-0000-4000-8000-00000000c101", "display": "Clinical Note"},
+    {"system": "http://loinc.org", "code": "11488-4", "display": "Clinical Note"}],
+   "text": "Clinical Note"},
+ "extension": [{"url": "urn:pdhc:fhir:extension:clinical-note-header",
+                "valueString": "Follow-up after discharge"}]}
+```
 
 ### Diagnosis-review steps (#984)
 

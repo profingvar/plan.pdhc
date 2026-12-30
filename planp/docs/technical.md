@@ -107,6 +107,17 @@ integrators use.
 - **Form definitions** (`app/api/form_definitions.py`): CRUD under
   `/form-definitions` and `/form-definitions/<guid>/items`.
 
+### Clinical Note — T-0011 (`app/services/clinical_note.py`)
+
+The canonical free-text concept `00000000-0000-4000-8000-00000000c101` is a
+constant shared by every PDHC service. Migration `e1c101a0b0c1` adds
+`concepts.max_length` and `activities.note_header` (both nullable) and seeds
+the concept; `flask seed-clinical-note` creates or repairs it by hand
+(idempotent, the same rows). `validate_actions()` runs on all four save paths
+after the continuous-timing check and is not overridable. `note_header` is
+stored as typed, in both the `action` JSON and the `activities` row, so
+templates must escape it.
+
 ### Diagnosis-review steps — #984 (`app/services/diagnosis_review.py`)
 
 A PlanDefinition action with `is_diagnosis_review: true` and a `code_scope`

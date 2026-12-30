@@ -98,7 +98,7 @@ def create_app(testing=False):
                     user = User.query.filter_by(role='admin').first()
                     if user:
                         login_user(user)
-                except Exception:
+                except Exception:  # noqa: S110 -- no users table yet; stay anonymous
                     pass
 
     # Import models so they are registered with SQLAlchemy
@@ -209,7 +209,7 @@ def create_app(testing=False):
         try:
             db.session.execute(text('SELECT 1'))
             db_ok = True
-        except Exception:
+        except Exception:  # noqa: S110 -- reported as degraded below
             pass
         status = 'ok' if db_ok else 'degraded'
         code = 200 if db_ok else 503
@@ -289,6 +289,14 @@ def _register_cli(app):
         click.echo(_json.dumps(r, default=str))
         if not do_apply:
             click.echo('dry run -- nothing written. Re-run with --apply.')
+
+    @app.cli.command('seed-clinical-note')
+    def seed_clinical_note_cmd():
+        """Create or repair the canonical Clinical Note concept (T-0011). Idempotent."""
+        from app.services.clinical_note import ensure_concept
+        concept = ensure_concept()
+        db.session.commit()
+        click.echo(f'{concept.concept_name} {concept.guid}')
 
     @app.cli.command('export-concepts')
     @click.argument('path', type=click.Path(dir_okay=False))
@@ -384,6 +392,6 @@ def _bootstrap_superuser(app):
                 app.logger.warning(
                     'No BOOTSTRAP_SU_PASSWORD set — skipping superuser creation.'
                 )
-    except Exception:
+    except Exception:  # noqa: S110 -- table may not exist before the first migration
         # Table may not exist yet (before first migration)
         pass

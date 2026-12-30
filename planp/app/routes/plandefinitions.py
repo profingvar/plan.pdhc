@@ -16,7 +16,7 @@ from app.models.forms_models import FormDefinition, Questionnaire
 from app.services.save_guard import guard_plandef, SaveBlocked  # #521 GA-5
 from app.services.fhir_service import FHIRService
 from app.services import plandef_version
-from app.services import continuous_timing, diagnosis_review  # #984
+from app.services import clinical_note, continuous_timing, diagnosis_review  # #984
 from app.services.name_uniqueness import NameUniquenessService
 
 plandef_web_bp = Blueprint('plandefinitions_web', __name__, url_prefix='/plandefinitions')
@@ -177,6 +177,12 @@ def create_plandef():
         for m in continuous_timing.issue_messages(_ct_issues):
             flash(m, 'error')
         return redirect(url_for('plandefinitions_web.builder'))
+
+    _cn_issues = clinical_note.validate_actions(actions_data)  # T-0011
+    if _cn_issues:
+        for m in clinical_note.issue_messages(_cn_issues):
+            flash(m, 'error')
+        return redirect(url_for('plandefinitions_web.builder'))
     action_json = json.dumps(actions_data)
 
     # #521 GA-5 — fail-closed validation of the plan structure
@@ -285,6 +291,7 @@ def create_plandef():
             timing_bounds_duration_unit=act_data.get('timing_bounds_duration_unit'),
             sample_interval_value=act_data.get('sample_interval_value'),
             sample_interval_unit=act_data.get('sample_interval_unit'),
+            note_header=act_data.get('note_header'),
             notes=act_data.get('notes'),
         )
         db.session.add(activity)
@@ -366,6 +373,13 @@ def edit_plandef(fhir_id):
         for m in continuous_timing.issue_messages(_ct_issues):
             flash(m, 'error')
         return redirect(url_for('plandefinitions_web.builder', plandef_id=fhir_id))
+
+    _cn_issues = clinical_note.validate_actions(actions_data)  # T-0011
+    if _cn_issues:
+        db.session.rollback()
+        for m in clinical_note.issue_messages(_cn_issues):
+            flash(m, 'error')
+        return redirect(url_for('plandefinitions_web.builder', plandef_id=fhir_id))
     action_json = json.dumps(actions_data)
 
     plandef.goal = goal_json
@@ -418,6 +432,7 @@ def edit_plandef(fhir_id):
             activity.timing_bounds_duration_unit = act_data.get('timing_bounds_duration_unit')
             activity.sample_interval_value = act_data.get('sample_interval_value')
             activity.sample_interval_unit = act_data.get('sample_interval_unit')
+            activity.note_header = act_data.get('note_header')
             # Clear old transactions
             Transaction.query.filter_by(activity_guid=activity.guid).delete()
         else:
@@ -438,6 +453,7 @@ def edit_plandef(fhir_id):
                 timing_bounds_duration_unit=act_data.get('timing_bounds_duration_unit'),
                 sample_interval_value=act_data.get('sample_interval_value'),
                 sample_interval_unit=act_data.get('sample_interval_unit'),
+                note_header=act_data.get('note_header'),
                 notes=act_data.get('notes'),
             )
             db.session.add(activity)

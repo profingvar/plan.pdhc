@@ -358,6 +358,9 @@ class Concept(db.Model):
     range_high = db.Column(db.Float, nullable=True)
     anchor_low_text = db.Column(db.String(255), nullable=True)
     anchor_high_text = db.Column(db.String(255), nullable=True)
+    # T-0011: longest answer (Unicode characters) a text concept accepts;
+    # NULL = no limit stated.
+    max_length = db.Column(db.Integer, nullable=True)
 
     valueset = db.Column(db.String(36), db.ForeignKey('valuesets.guid'), nullable=True)
     no_of_values_connected = db.Column(db.Integer, default=0)
@@ -433,6 +436,7 @@ class Concept(db.Model):
             'range_high': self.range_high,
             'anchor_low_text': self.anchor_low_text,
             'anchor_high_text': self.anchor_high_text,
+            'max_length': self.max_length,
             'valueset': self.valueset,
             'no_of_values_connected': self.no_of_values_connected,
             'author': self.author,

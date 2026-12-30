@@ -227,6 +227,9 @@ function escHtml(str) {
     .replace(/'/g, '&#39;');
 }
 
+const CLINICAL_NOTE_GUID = '00000000-0000-4000-8000-00000000c101';
+const NOTE_HEADER_MAX = 120;
+
 let goalCounter = 0;
 let actionCounter = 0;
 
@@ -475,6 +478,11 @@ function addAction(data) {
       </div>
     </div>
     ${boundsRowHtml(data, timingType)}
+    <div class="form-group note-header-group" style="display:none;">
+      <label>Note header</label>
+      <input type="text" class="form-control action-note-header" maxlength="${NOTE_HEADER_MAX}" value="${escHtml(data.note_header || '')}" placeholder="Clinical Note" oninput="updatePreview()">
+      <div class="form-hint">Heading shown to whoever writes the note. Empty = "Clinical Note".</div>
+    </div>
 
     <div class="sub-section">
       <div style="display:flex; justify-content:space-between; align-items:center;">
@@ -841,6 +849,18 @@ function onTimingTypeChange(sel) {
   }
 }
 
+// T-0011 Clinical Note (app/services/clinical_note.py)
+function hasClinicalNote(row) {
+  return Array.from(row.querySelectorAll('.txn-concept')).some(s => s.value === CLINICAL_NOTE_GUID);
+}
+
+function syncNoteHeaders() {
+  document.querySelectorAll('#actionsContainer .item-row').forEach(row => {
+    const group = row.querySelector('.note-header-group');
+    if (group) group.style.display = hasClinicalNote(row) ? '' : 'none';
+  });
+}
+
 function collectActions() {
   const actions = [];
   document.querySelectorAll('#actionsContainer .item-row').forEach(row => {
@@ -887,6 +907,12 @@ function collectActions() {
         act.sample_interval_unit = row.querySelector('.action-ct-interval-unit')?.value || null;
         act.timing_frequency = null; act.timing_period = null; act.timing_period_unit = null;
         act.duration_value = null; act.duration_unit = null;
+      }
+
+      // T-0011: only a Clinical Note carries a header; the server refuses it
+      // elsewhere and fills in the default when it is empty.
+      if (hasClinicalNote(row)) {
+        act.note_header = row.querySelector('.action-note-header')?.value.trim() || null;
       }
 
       row.querySelectorAll('.txn-row').forEach(txnRow => {
@@ -1046,6 +1072,11 @@ function buildFhirPreview() {
         fhirAction.participant = [{ type: 'practitioner', role: { text: act.performer_type } }];
       }
 
+      if (act.transactions.some(t => t.concept_guid === CLINICAL_NOTE_GUID)) {
+        fhirAction.extension = [{ url: 'urn:pdhc:fhir:extension:clinical-note-header',
+                                  valueString: act.note_header || 'Clinical Note' }];
+      }
+
       // Timing
       if (act.timing_type === 'repeat' && act.timing_frequency) {
         const repeat = {
@@ -1108,6 +1139,7 @@ function buildFhirPreview() {
 }
 
 function updatePreview() {
+  syncNoteHeaders();
   const resource = buildFhirPreview();
   document.getElementById('jsonPreview').textContent = JSON.stringify(resource, null, 2);
 

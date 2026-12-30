@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 
 from app.models.concept_models import fhir_canonical_url
 from app.models.forms_models import Questionnaire
-from app.services import continuous_timing, diagnosis_review
+from app.services import clinical_note, continuous_timing, diagnosis_review
 
 PLAN_BASE = "https://plan.pdhc.se"
 
@@ -209,6 +209,10 @@ class FHIRService:
                                 timing = FHIRService.measurement_timing(act)
                             if timing:
                                 fhir_act['timingTiming'] = timing
+                            if clinical_note.is_clinical_note(act):  # T-0011
+                                fhir_act['code'] = clinical_note.fhir_code()
+                                fhir_act['extension'] = (fhir_act.get('extension') or []) + [
+                                    clinical_note.fhir_extension(act)]
                             fhir_actions.append(fhir_act)
                     if fhir_actions:
                         resource['action'] = fhir_actions

@@ -14,7 +14,7 @@ from app.models.concept_models import Concept, Unit
 from app.models.forms_models import FormDefinition
 from app.services.fhir_service import FHIRService
 from app.services import plandef_version
-from app.services import continuous_timing, diagnosis_review  # #984
+from app.services import clinical_note, continuous_timing, diagnosis_review  # #984
 from app.services.name_uniqueness import NameUniquenessService
 from app.services.save_guard import guard_plandef, SaveBlocked  # #521 GA-5
 
@@ -41,6 +41,10 @@ def _diagnosis_review_refusal(actions_data):
     issues = continuous_timing.validate_actions(actions_data)
     if issues:
         return jsonify({"error": "continuous_timing_invalid",
+                        "error_count": len(issues), "issues": issues}), 422
+    issues = clinical_note.validate_actions(actions_data)  # T-0011
+    if issues:
+        return jsonify({"error": "note_header_invalid",
                         "error_count": len(issues), "issues": issues}), 422
     return None
 
@@ -116,6 +120,7 @@ def _plandef_full_dict(pd):
                     concept = Concept.query.filter_by(guid=t.concept_guid).first()
                     td['concept_name'] = concept.concept_name if concept else ''
                     td['concept_url'] = f"{PLAN_BASE}/api/v1/concepts/{t.concept_guid}"
+                    td['max_length'] = concept.max_length if concept else None
                     # Unit lives on the concept (termdefinition), not the
                     # transaction. Carry it forward so downstream consumers
                     # (request.pdhc dispatcher) emit a Quantity with the
@@ -290,6 +295,7 @@ def create_plandefinition():
             timing_bounds_duration_unit=act_data.get('timing_bounds_duration_unit'),
             sample_interval_value=act_data.get('sample_interval_value'),
             sample_interval_unit=act_data.get('sample_interval_unit'),
+            note_header=act_data.get('note_header'),
             notes=_sanitize(act_data.get('notes')),
         )
         db.session.add(activity)
@@ -446,6 +452,7 @@ def update_plandefinition(guid):
                 activity.timing_bounds_duration_unit = act_data.get('timing_bounds_duration_unit')
                 activity.sample_interval_value = act_data.get('sample_interval_value')
                 activity.sample_interval_unit = act_data.get('sample_interval_unit')
+                activity.note_header = act_data.get('note_header')
                 Transaction.query.filter_by(activity_guid=activity.guid).delete()
             else:
                 activity = Activity(
@@ -465,6 +472,7 @@ def update_plandefinition(guid):
                     timing_bounds_duration_unit=act_data.get('timing_bounds_duration_unit'),
                     sample_interval_value=act_data.get('sample_interval_value'),
                     sample_interval_unit=act_data.get('sample_interval_unit'),
+                    note_header=act_data.get('note_header'),
                     notes=_sanitize(act_data.get('notes')),
                 )
                 db.session.add(activity)

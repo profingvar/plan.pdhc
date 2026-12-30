@@ -37,6 +37,10 @@ class Activity(db.Model):
     sample_interval_value = db.Column(db.Float, nullable=True)
     sample_interval_unit = db.Column(db.String(10), nullable=True)  # s, min, h
 
+    # T-0011: heading of a scheduled Clinical Note; NULL on every other
+    # activity. See app/services/clinical_note.py.
+    note_header = db.Column(db.String(120), nullable=True)
+
     notes = db.Column(db.Text, nullable=True)
     date_created = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
     date_updated = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc),
@@ -70,6 +74,7 @@ class Activity(db.Model):
             'timing_bounds_duration_unit': self.timing_bounds_duration_unit,
             'sample_interval_value': self.sample_interval_value,
             'sample_interval_unit': self.sample_interval_unit,
+            'note_header': self.note_header,
             'notes': self.notes,
         }
 
