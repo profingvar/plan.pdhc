@@ -312,5 +312,6 @@ configured.
   it.
 - **Safety:** the deterministic validator is the floor; the assistant is the
   helper. The assistant proposes, you dispose.
+- **Clinical Notes (T-0011, T-0023):** A canonical **Clinical Note** concept (`00000000-0000-4000-8000-00000000c101`, LOINC `34109-9`, up to 1,024 characters) is built in and can be scheduled in any PlanDefinition with a custom heading (`note_header`, up to 120 characters). Six machine-derived analytics concepts (`c201`–`c206`) also exist for secondary-use extraction inside `cdr1` and are deliberately hidden from PlanDefinition and FormDefinition pickers so they are not scheduled by mistake.
 
 For the API surface, deployment, and configuration, see `technical.md`.
