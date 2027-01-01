@@ -190,7 +190,7 @@ This file tracks progress after each step in the deployment plan (`readme.md`). 
 
 - **6.a** `api/lookup_tables.py` — Generic CRUD for all 6 lookup tables via `_crud_routes` factory. Rate limited: 200/min.
 - **6.b** Auth enforcement: write endpoints require `read_write` role.
-- **6.c** Input sanitisation via `bleach.clean()`.
+- **6.c** Input sanitisation via `bleach.clean()` (since T-0033: `clean_html()` in `planp/app/services/html_sanitizer.py`, on `nh3`).
 - **6.d** UUID validation on all GUID fields.
 
 ### 6.2 Tests

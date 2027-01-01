@@ -1,7 +1,6 @@
 import json
 import re
 import uuid as uuid_mod
-import bleach
 from datetime import date, timedelta
 from flask import Blueprint, request, jsonify
 from app import db, limiter
@@ -17,6 +16,7 @@ from app.services import plandef_version
 from app.services import clinical_note, continuous_timing, diagnosis_review  # #984
 from app.services.name_uniqueness import NameUniquenessService
 from app.services.save_guard import guard_plandef, SaveBlocked  # #521 GA-5
+from app.services.html_sanitizer import clean_html
 
 
 def _plandef_validate_payload(goals_data, actions_data):
@@ -63,7 +63,7 @@ def _is_valid_uuid(val):
 def _sanitize(val):
     if val is None:
         return None
-    return bleach.clean(str(val).strip())
+    return clean_html(str(val).strip())
 
 
 def _plandef_full_dict(pd):

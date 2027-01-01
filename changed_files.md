@@ -1287,3 +1287,10 @@ gates all hold (concept-types 401, intended-uses 401, the four open ones 200);
 - planp/tests/test_note_extract_t0023.py (NEW); planp/tests/test_concept_subsets.py — migration head
 - planp/app/routes/plandefinitions.py, planp/app/routes/form_definitions.py — review follow-up: builder pickers leave out the six
 - planp/docs/technical.md, changed_files.md
+
+## T-0033 — bleach replaced by nh3 (GHSA-g75f-g53v-794x) (2027-01-01)
+- planp/app/services/html_sanitizer.py (NEW) — `clean_html()`: bleach's allowlist on nh3; disallowed markup is escaped, not deleted
+- planp/app/api/{concepts,dispatch,lookup_tables,plandefinitions}.py — call `clean_html()`
+- planp/requirements.txt — bleach removed, nh3==0.3.8 added
+- planp/tests/test_html_sanitizer_t0033.py (NEW)
+- progress.md, changed_files.md

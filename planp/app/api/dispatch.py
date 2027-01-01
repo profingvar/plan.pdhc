@@ -7,18 +7,18 @@ URL misnamed PlanDefinition as CarePlan (#318); it was dropped by
 zero callers.
 """
 
-import bleach
 from flask import Blueprint, request, jsonify
 from app import limiter
 from app.api.auth import requires_role
 from app.services.dispatch_service import handle_dispatch
+from app.services.html_sanitizer import clean_html
 
 dispatch_bp = Blueprint('dispatch_api', __name__)
 # Rate limiting via global RATELIMIT_DEFAULT in app/__init__.py.
 
 
 def _dispatch(guid):
-    guid = bleach.clean(guid)
+    guid = clean_html(guid)
     payload = request.get_json(silent=True) or {}
 
     provider_guid = payload.get('provider_guid')

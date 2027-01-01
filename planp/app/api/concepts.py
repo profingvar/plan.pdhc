@@ -2,7 +2,6 @@ import io
 import os
 import uuid as uuid_mod
 from datetime import datetime, timezone
-import bleach
 from flask import Blueprint, request, jsonify, g
 from sqlalchemy import or_
 from app import db  # limiter exemption handled globally via request_filter in app/__init__.py
@@ -18,6 +17,7 @@ from app.services.save_guard import guard_concept, SaveBlocked  # #521 GA-5
 from app.services.canonical_libs import resolve_or_local
 from app.services import concept_categories as cat_svc
 from app.models.concept_models import ConceptCategoryLink, ConceptImport
+from app.services.html_sanitizer import clean_html
 
 concepts_bp = Blueprint('concepts', __name__)
 # Rate limiting via global RATELIMIT_DEFAULT in app/__init__.py.
@@ -39,7 +39,7 @@ def _is_valid_uuid(val):
 def _sanitize(val):
     if val is None:
         return None
-    return bleach.clean(str(val).strip())
+    return clean_html(str(val).strip())
 
 
 # ---------------------------------------------------------------------------

@@ -1,5 +1,4 @@
 import uuid as uuid_mod
-import bleach
 from flask import Blueprint, request, jsonify
 from app import db  # limiter exemption handled globally via request_filter in app/__init__.py
 from app.api.auth import requires_role
@@ -10,6 +9,7 @@ from app.models.concept_models import (
 from app.services.name_uniqueness import (NameUniquenessService,
                                           make_unique_value_name,
                                           make_unique_valueset_name)
+from app.services.html_sanitizer import clean_html
 
 lookup_bp = Blueprint('lookup', __name__)
 # Rate limiting via global RATELIMIT_DEFAULT in app/__init__.py.
@@ -32,7 +32,7 @@ def _is_valid_uuid(val):
 def _sanitize(val):
     if val is None:
         return None
-    return bleach.clean(str(val).strip())
+    return clean_html(str(val).strip())
 
 
 def _crud_routes(bp, url, model_class, name_field, display_field=None, *,
